@@ -15,3 +15,12 @@ results/*.log
 site/node_modules/
 site/dist/
 site/.astro/
+
+# Private control set (contamination check). Never published.
+private/
+
+# Unpublished run output (publish with `subbench publish <run_id>`)
+results/runs/*/raw.jsonl
+
+# Local list of strings to redact before publishing (one per line)
+.subbench-redact

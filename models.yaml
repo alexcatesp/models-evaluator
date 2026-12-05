@@ -1,6 +1,9 @@
 # Model catalog. `id` is the stable name used in results and on the web.
 # backend: claude_cli (subscription, pure LLM via `claude -p`) | ollama (localhost)
 # think: null = model default; false/true forces reasoning off/on (reasoning models get one entry per mode).
+# Sampling: the Modelfile defaults (vendor-recommended) unless `options:` overrides them, e.g.
+#   options: {temperature: 0.7, top_p: 0.8}   # justify any override in the PR; seed is 42 + repetition.
+# TODO(F4): check each model card. Some recommend other values in no-think mode than the Modelfile ships with.
 models:
   # --- Frontier references (Anthropic) ---
   - id: claude-haiku

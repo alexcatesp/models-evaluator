@@ -22,7 +22,12 @@ def load_catalog() -> dict[str, dict[str, Any]]:
 def make_backend(entry: dict[str, Any]) -> Backend:
     kind = entry["backend"]
     if kind == "ollama":
-        return OllamaBackend(entry["model"], think=entry.get("think"), num_ctx=entry.get("num_ctx", 8192))
+        return OllamaBackend(
+            entry["model"],
+            think=entry.get("think"),
+            num_ctx=entry.get("num_ctx", 8192),
+            options=entry.get("options"),
+        )
     if kind == "claude_cli":
         return ClaudeCliBackend(entry["model"])
     raise ValueError(f"unknown backend {kind!r} for model {entry['id']}")

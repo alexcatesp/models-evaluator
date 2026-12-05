@@ -10,6 +10,8 @@ import httpx
 from subbench.backends.base import Generation
 from subbench.metrics.gpu import GpuSampler
 
+SAMPLING_KEYS = {"temperature", "top_k", "top_p", "min_p", "repeat_penalty", "presence_penalty"}
+
 
 class OllamaBackend:
     def __init__(
@@ -20,18 +22,41 @@ class OllamaBackend:
         think: bool | None = None,
         num_ctx: int = 8192,
         seed: int = 42,
-        temperature: float = 0.0,
+        options: dict[str, Any] | None = None,
         timeout_s: float = 900,
     ) -> None:
         self.model_id = model
         self.host = host.rstrip("/")
         self.think = think
         self.num_ctx = num_ctx
+        self.base_seed = seed
         self.seed = seed
-        self.temperature = temperature
+        # Sampling: by default the vendor-recommended values from the model's Modelfile (Ollama applies them
+        # when the request does not override them). `options` in models.yaml overrides them explicitly.
+        self.options = dict(options or {})
         self.timeout_s = timeout_s
+        self._vendor: dict[str, Any] | None = None
 
     _warm_ctx: int | None = None
+
+    def reseed(self, rep: int) -> None:
+        """Each repetition samples with its own seed, so repetitions are independent but reproducible."""
+        self.seed = self.base_seed + rep
+
+    def sampling(self) -> dict[str, Any]:
+        """Effective sampling parameters: Modelfile defaults merged with the overrides."""
+        if self._vendor is None:
+            try:
+                r = httpx.post(f"{self.host}/api/show", json={"model": self.model_id}, timeout=30)
+                params = r.json().get("parameters", "")
+            except (httpx.HTTPError, ValueError):
+                params = ""
+            self._vendor = {}
+            for line in params.splitlines():
+                key, _, val = line.strip().partition(" ")
+                if key in SAMPLING_KEYS:
+                    self._vendor[key] = float(val.strip())
+        return {**self._vendor, **{k: v for k, v in self.options.items() if k in SAMPLING_KEYS}}
 
     def warmup(self, num_ctx: int | None = None) -> None:
         """Load the model with the given context size so load time is not measured. Ollama reloads the model
@@ -56,7 +81,8 @@ class OllamaBackend:
             "model": self.model_id,
             "think": self.think,
             "seed": self.seed,
-            "temperature": self.temperature,
+            "sampling": self.sampling(),
+            "options": self.options,
         }
 
     def generate(
@@ -73,7 +99,7 @@ class OllamaBackend:
             "messages": [{"role": "system", "content": system}, *messages],
             "stream": False,
             "options": {
-                "temperature": self.temperature,
+                **self.options,
                 "seed": self.seed,
                 "num_ctx": num_ctx or self.num_ctx,
                 "num_predict": max_tokens,
