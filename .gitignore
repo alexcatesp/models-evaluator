@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Private: material mined from real Claude Code transcripts. Never published.
+mine/out/
+
+# Local run artefacts (cache is content-addressed and can be rebuilt; logs are noise)
+results/cache/
+results/*.log
+
+# Web build
+site/node_modules/
+site/dist/
+site/.astro/
