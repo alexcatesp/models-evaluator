@@ -1,0 +1,6 @@
+# apertura caja 1
+2026-05-04;cafe;1.40
+2026-05-04;tostada;2.10
+# cambio de turno
+2026-05-04;cafe;1.40
+# cierre
