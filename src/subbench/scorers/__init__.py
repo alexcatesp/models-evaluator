@@ -88,13 +88,20 @@ def _equal(expected: Any, got: Any, tol: float) -> bool:
     return norm_text(expected) == norm_text(got)
 
 
+def _fold_key(k: Any) -> str:
+    k = unicodedata.normalize("NFKD", str(k))
+    return "".join(c for c in k if not unicodedata.combining(c)).casefold().strip()
+
+
 def _compare(expected: Any, got: Any, path: str, tol: float, unordered: bool, misses: list[str]) -> tuple[int, int]:
     """Returns (matched_leaves, total_leaves)."""
     if isinstance(expected, dict):
         m = t = 0
+        if isinstance(got, dict):  # keys match ignoring case and accents (values stay strict)
+            got = {_fold_key(gk): gv for gk, gv in got.items()}
         for k, v in expected.items():
-            sub = got.get(k) if isinstance(got, dict) else None
-            if isinstance(got, dict) and k not in got and not isinstance(v, (dict, list)):
+            sub = got.get(_fold_key(k)) if isinstance(got, dict) else None
+            if isinstance(got, dict) and _fold_key(k) not in got and not isinstance(v, (dict, list)):
                 misses.append(f"{path}{k}: falta")
                 t += 1
                 continue
@@ -125,6 +132,7 @@ def _compare(expected: Any, got: Any, path: str, tol: float, unordered: bool, mi
             m, t = m + dm, t + dt
         if len(got) != len(expected):
             misses.append(f"{path[:-1]}: longitud {len(got)} != {len(expected)}")
+            t += max(0, len(got) - len(expected))  # extra items are wrong answers, not free
         return m, t
     if _equal(expected, got, tol):
         return 1, 1

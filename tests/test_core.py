@@ -364,3 +364,14 @@ def test_tool_loop_warns_when_answer_is_truncated(tmp_path):
         ws.cleanup()
     assert res.status == "ok"
     assert "se cortó" in b.seen[1][1][-1]["content"]
+
+
+def test_json_fields_penalises_extra_list_items():
+    t = _mk({"type": "json_fields", "expected": {"a": [{"x": 1}, {"x": 2}]}})
+    assert score(t, {"a": [{"x": 1}, {"x": 2}]}).passed
+    assert not score(t, {"a": [{"x": 1}, {"x": 2}, {"x": 3}]}).passed
+
+
+def test_json_fields_keys_ignore_case_and_accents():
+    t = _mk({"type": "json_fields", "expected": {"ingredientes": {"azafran": 0.7, "Ética": 2}}})
+    assert score(t, {"Ingredientes": {"Azafrán": 0.7, "etica": 2}}).passed
