@@ -33,6 +33,8 @@ build-backend = "uv_build"
 [tool.ruff]
 line-length = 120
 target-version = "py313"
+# Fixtures are task material (some contain planted defects on purpose): not linted.
+extend-exclude = ["fixtures", "private"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
