@@ -346,3 +346,21 @@ def test_fetch_page_serves_frozen_pages(tmp_path):
         assert not ok and "404" in obs
     finally:
         ws.cleanup()
+
+
+def test_tool_loop_warns_when_answer_is_truncated(tmp_path):
+    class Cut(ScriptedBackend):
+        def generate(self, messages, system, **kw):
+            g = super().generate(messages, system, **kw)
+            if g.text.startswith('{"tool": "write_file"'):
+                g.tokens_out, g.meta = 4096, {"done_reason": "length"}
+            return g
+
+    b = Cut(['{"tool": "write_file", "args": {"path": "a.py", "content": "x = 1', '{"final": "ok"}'])
+    ws = Workspace()
+    try:
+        res = tool_loop.run(task("fix-001"), b, "es", ws)
+    finally:
+        ws.cleanup()
+    assert res.status == "ok"
+    assert "se cortó" in b.seen[1][1][-1]["content"]

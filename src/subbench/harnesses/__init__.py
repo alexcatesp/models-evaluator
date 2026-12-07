@@ -13,4 +13,4 @@ HARNESSES: dict[str, Callable[..., HarnessResult]] = {
 }
 
 # Bump when a harness changes behaviour, so cached results are not reused across versions.
-HARNESS_VERSION = {"single": 1, "tool_loop": 1}
+HARNESS_VERSION = {"single": 1, "tool_loop": 2}
