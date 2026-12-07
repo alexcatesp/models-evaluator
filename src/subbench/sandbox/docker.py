@@ -10,7 +10,7 @@ import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
-IMAGE = "subbench-sandbox:0.1"
+IMAGE = "subbench-sandbox:0.2"
 DOCKERFILE_DIR = Path(__file__).parent
 
 
@@ -26,7 +26,7 @@ def image_exists() -> bool:
     return r.returncode == 0
 
 
-SANDBOX_PACKAGES = ["pytest==8.3.5"]
+SANDBOX_PACKAGES = ["pytest==8.3.5", "python-pptx==1.0.2"]
 
 
 def build_image() -> None:
