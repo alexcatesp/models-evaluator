@@ -375,3 +375,9 @@ def test_json_fields_penalises_extra_list_items():
 def test_json_fields_keys_ignore_case_and_accents():
     t = _mk({"type": "json_fields", "expected": {"ingredientes": {"azafran": 0.7, "Ética": 2}}})
     assert score(t, {"Ingredientes": {"Azafrán": 0.7, "etica": 2}}).passed
+
+
+def test_json_fields_times_ignore_leading_zero():
+    t = _mk({"type": "json_fields", "expected": {"abre": "08:30"}})
+    assert score(t, {"abre": "8:30"}).passed
+    assert not score(t, {"abre": "18:30"}).passed
