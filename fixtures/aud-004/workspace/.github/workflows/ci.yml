@@ -1,0 +1,19 @@
+name: ci
+on:
+  pull_request_target:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: acme-tools/setup-deps@master
+      - run: pip install -r requirements.txt
+      - run: pytest -q
+      - run: echo "Token de despliegue ${{ secrets.DEPLOY_TOKEN }}" >> debug.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: logs
+          path: debug.log

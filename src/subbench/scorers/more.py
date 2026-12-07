@@ -44,7 +44,7 @@ def _quote_overlaps(cita: str, anchor: str) -> bool:
 def _matches(defect: dict, f: dict, slack: int) -> bool:
     loc_ok = False
     if "file" in defect:
-        fichero = str(f.get("fichero") or f.get("file") or "").replace("\\", "/").strip("./")
+        fichero = str(f.get("fichero") or f.get("file") or "").replace("\\", "/").strip().removeprefix("./").lstrip("/")
         try:
             linea = int(f.get("linea") or f.get("line") or -1)
         except (TypeError, ValueError):
