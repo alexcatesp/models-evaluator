@@ -1,0 +1,4 @@
+stop_id,stop_name
+EST,Estación
+PZA,Plaza Mayor
+HOS,Hospital
