@@ -18,8 +18,9 @@ def fold(s: Any) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
-def _hit(pattern: str, text: str) -> bool:
+def _hit(pattern: str | int | float, text: str) -> bool:
     """`re:<regex>` is a regex over the folded text; anything else is a folded substring."""
+    pattern = str(pattern)  # YAML may parse bare numbers (e.g. 24)
     if pattern.startswith("re:"):
         return re.search(pattern[3:], text, re.I) is not None
     return fold(pattern) in text
