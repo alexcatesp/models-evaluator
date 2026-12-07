@@ -22,7 +22,8 @@ class Task(BaseModel):
 
     id: str
     track: Literal["atomic", "agentic"]
-    category: str
+    category: str  # taxonomy family id (taxonomy.yaml)
+    subcategory: str | None = None
     level: Literal[1, 2, 3]
     harness: str
     title: str
