@@ -160,4 +160,7 @@ def publish(run_dir: Path) -> dict[str, int]:
     run_json.write_text(json.dumps(scrub(json.loads(run_json.read_text(encoding="utf-8"))), indent=1,
                                    ensure_ascii=False), encoding="utf-8")  # fmt: skip
     (run_dir / "raw.jsonl").unlink(missing_ok=True)
-    return {"records": len(out), "control_stripped": control, "redacted_strings": scrub.hits}
+    from subbench.judge import publish_judge
+
+    judged = publish_judge(run_dir, scrub)
+    return {"records": len(out), "control_stripped": control, "judged": judged, "redacted_strings": scrub.hits}

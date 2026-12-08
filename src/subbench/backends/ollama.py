@@ -19,7 +19,7 @@ class OllamaBackend:
         model: str,
         *,
         host: str = "http://localhost:11434",
-        think: bool | None = None,
+        think: bool | str | None = None,  # Ollama also accepts a level: "low" | "medium" | "high"
         num_ctx: int = 8192,
         seed: int = 42,
         options: dict[str, Any] | None = None,
