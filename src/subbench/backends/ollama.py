@@ -60,12 +60,26 @@ class OllamaBackend:
                     self._vendor[key] = float(val.strip())
         return {**self._vendor, **{k: v for k, v in self.options.items() if k in SAMPLING_KEYS}}
 
+    def unload_others(self) -> list[str]:
+        """Unload every other model Ollama keeps in memory, so speed, VRAM and energy are measured with the
+        GPU to this model alone (models loaded with keep_alive=-1 otherwise stay resident)."""
+        try:
+            loaded = [m["name"] for m in httpx.get(f"{self.host}/api/ps", timeout=30).json().get("models", [])]
+        except (httpx.HTTPError, ValueError):
+            return []
+        mine = {self.model_id, f"{self.model_id}:latest"}
+        others = [m for m in loaded if m not in mine]
+        for name in others:
+            httpx.post(f"{self.host}/api/generate", json={"model": name, "keep_alive": 0}, timeout=120)
+        return others
+
     def warmup(self, num_ctx: int | None = None) -> None:
         """Load the model with the given context size so load time is not measured. Ollama reloads the model
         when num_ctx changes, so we re-warm only on a change."""
         ctx = num_ctx or self.num_ctx
         if self._warm_ctx == ctx:
             return
+        self.unload_others()
         body = {
             "model": self.model_id,
             "messages": [{"role": "user", "content": "ok"}],

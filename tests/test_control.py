@@ -15,3 +15,13 @@ def test_control_gap_pairs_each_control_task_with_its_public_twin():
 
 def test_control_gap_without_pairs():
     assert control_gap([rec("a", True)], []) == {"control_gap": None, "control_pairs": 0}
+
+
+def test_catalog_modelfiles_exist_and_match():
+    from subbench import ROOT
+    from subbench.backends import load_catalog
+
+    for entry in load_catalog().values():
+        if mf := entry.get("modelfile"):
+            text = (ROOT / mf).read_text(encoding="utf-8")
+            assert f"ollama create {entry['model']} " in text, entry["id"]

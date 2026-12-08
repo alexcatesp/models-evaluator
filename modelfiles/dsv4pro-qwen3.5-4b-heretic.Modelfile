@@ -1,0 +1,11 @@
+# Same chat renderer/parser and sampling as the official qwen3.5:4b (same qwen35 architecture). The GGUF's own
+# template, as Ollama converts it, adds "<think>" as a stop token, which cuts generation when reasoning starts.
+# Build: ollama create subbench/dsv4pro-qwen3.5-4b-heretic:q8_0 -f modelfiles/dsv4pro-qwen3.5-4b-heretic.Modelfile
+FROM hf.co/mradermacher/DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic-GGUF:Q8_0
+TEMPLATE {{ .Prompt }}
+RENDERER qwen3.5
+PARSER qwen3.5
+PARAMETER presence_penalty 1.5
+PARAMETER temperature 1
+PARAMETER top_k 20
+PARAMETER top_p 0.95

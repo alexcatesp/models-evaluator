@@ -47,10 +47,16 @@ uv run subbench publish <run_id>
   ~700 tokens (ver METHODOLOGY.md).
 - El backend Claude usa `--no-session-persistence`, para no ensuciar `~/.claude/projects` (fuente de la minería).
 - Ollama recarga el modelo cuando cambia `num_ctx`: `OllamaBackend.warmup()` precarga fuera de la medición.
+- Python en esta consola imprime en cp1252: un «�» en la salida impresa no implica texto roto (el sandbox
+  devuelve UTF-8 correcto); compruébalo dentro de Python antes de buscar un fallo de codificación.
 
 ## Estructura
 
-- `models.yaml`: catálogo (id, backend, modelo, quant, think, num_ctx, options, tier).
+- `models.yaml`: catálogo (id, backend, modelo, quant, think, num_ctx, options, tier, source, modelfile).
+  Modelos que razonan: una entrada por modo (`think` true/false). GGUF sin plantilla o muestreo fiables:
+  Modelfile propio en `modelfiles/` (`ollama create subbench/<nombre>`), que reproduce la plantilla y el
+  muestreo del modelo oficial de su arquitectura. `OllamaBackend.warmup()` descarga los demás modelos antes de
+  medir: la GPU se mide con un solo modelo cargado.
 - `taxonomy.yaml`: familias de tareas (validada con el usuario el 2026-12-07): `category` de cada tarea = id de
   familia. Índice público = igual peso por familia; índice «mi mezcla real» = peso por uso real; `utilidades`
   tiene índice aparte. PPTX en v1, Blender en v2.
