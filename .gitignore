@@ -24,3 +24,6 @@ results/runs/*/raw.jsonl
 
 # Local list of strings to redact before publishing (one per line)
 .subbench-redact
+
+# local smoke tests of harnesses/backends (never published)
+results/runs/smoke-*/
