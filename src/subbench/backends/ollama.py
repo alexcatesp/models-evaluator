@@ -14,6 +14,8 @@ SAMPLING_KEYS = {"temperature", "top_k", "top_p", "min_p", "repeat_penalty", "pr
 
 
 class OllamaBackend:
+    supports_native_tools = True  # Ollama's own tool calling (`tools` in /api/chat), for tool_loop_native
+
     def __init__(
         self,
         model: str,
@@ -93,6 +95,7 @@ class OllamaBackend:
         json_schema: dict | None = None,
         max_tokens: int = 4096,
         num_ctx: int | None = None,
+        tools: list[dict[str, Any]] | None = None,
     ) -> Generation:
         body: dict[str, Any] = {
             "model": self.model_id,
@@ -109,6 +112,8 @@ class OllamaBackend:
             body["think"] = self.think
         if json_schema is not None:
             body["format"] = json_schema
+        if tools:
+            body["tools"] = tools
 
         t0 = time.perf_counter()
         with GpuSampler() as gpu:
@@ -140,5 +145,6 @@ class OllamaBackend:
                 "load_s": (data.get("load_duration") or 0) / ns,
                 "vram_baseline_mb": gpu.vram_baseline_mb,
                 "done_reason": data.get("done_reason"),
+                "tool_calls": msg.get("tool_calls") or [],
             },
         )
