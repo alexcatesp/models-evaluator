@@ -78,8 +78,7 @@ def routing(default: list[dict], fams: dict[str, dict]) -> list[dict[str, Any]]:
         ref = models.get(REFERENCE)
         cells = {m: _cell(rs) for m, rs in models.items()}
         entry: dict[str, Any] = {"family": fam, "level": level, "models": cells, "choice": None,
-                                 "reference": REFERENCE if ref else None, "level_today": fams.get(fam, {}).get(
-                                     "level_today")}  # fmt: skip
+                                 "reference": REFERENCE if ref else None}  # fmt: skip
         if ref:
             ref_items = {(r["task_id"], r["lang"]) for r in ref}
             ref_score = cells[REFERENCE]["score"]
@@ -109,6 +108,13 @@ def _lang_gap(rs: list[dict]) -> dict[str, Any] | None:
     return {"es": mean(p[0] for p in pairs), "en": mean(p[1] for p in pairs), "pairs": len(pairs)}
 
 
+def _text(o) -> str:
+    """Salida del modelo como texto: las respuestas estructuradas llegan como dict/list."""
+    if o is None:
+        return ""
+    return o if isinstance(o, str) else json.dumps(o, ensure_ascii=False, indent=1)
+
+
 def build(run_dirs: list[Path] | None = None, out_dir: Path = SITE_DIR / "data") -> dict[str, Any]:
     run_dirs = run_dirs or default_runs()
     records: dict[tuple, dict] = {}
@@ -134,6 +140,7 @@ def build(run_dirs: list[Path] | None = None, out_dir: Path = SITE_DIR / "data")
     for r in pub:
         by_model[r["model_id"]].append(r)
     for row in leaderboard:
+        row.pop("index_mix", None)  # weights come from the maintainer's private usage: never published
         rs = by_model.get(row["model_id"], [])
         lv: dict[int, list[dict]] = defaultdict(list)
         fl: dict[str, list[dict]] = defaultdict(list)
@@ -204,8 +211,8 @@ def build(run_dirs: list[Path] | None = None, out_dir: Path = SITE_DIR / "data")
                     "status": r["status"], "details": r.get("score_details"),
                     "latency_s": r["totals"]["latency_s"], "cost_usd": _cost(r), "turns": r["stats"].get("turns"),
                     "tools_used": r["stats"].get("tools_used"),
-                    "output": (r.get("output") or "")[:OUTPUT_CHARS] if r["rep"] == 0 else None,
-                    "truncated": r["rep"] == 0 and len(r.get("output") or "") > OUTPUT_CHARS,
+                    "output": _text(r.get("output"))[:OUTPUT_CHARS] if r["rep"] == 0 else None,
+                    "truncated": r["rep"] == 0 and len(_text(r.get("output"))) > OUTPUT_CHARS,
                 } for r in v]
                 for m, v in per_model.items()
             },
@@ -232,8 +239,6 @@ def build(run_dirs: list[Path] | None = None, out_dir: Path = SITE_DIR / "data")
                     "name_en",
                     "description",
                     "description_en",
-                    "real_share",
-                    "level_today",
                     "index",
                     "harness",
                     "scoring",

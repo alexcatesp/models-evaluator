@@ -103,6 +103,8 @@ uv run subbench build-site            # site/data/ a partir de results/runs/f4-*
 - `site/`: web estática ES/EN (sin build). `src/subbench/site.py` genera `site/data/` y calcula la matriz de
   enrutado (90 % de Opus, el más barato). La paleta de modelos está validada para daltonismo en ambos modos; si
   añades una familia de modelos, vuelve a validarla.
+  La web pública no muestra nada de la actividad del mantenedor: ni `level_today`, ni `real_share`, ni el índice
+  «mezcla real» (`site.py` los omite de `site/data/`); los niveles se presentan como dificultad (nivel Haiku/Sonnet/Opus).
 
 ## Fases
 
