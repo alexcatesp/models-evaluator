@@ -114,6 +114,8 @@ def build(run_dirs: list[Path] | None = None, out_dir: Path = SITE_DIR / "data")
     records: dict[tuple, dict] = {}
     for d in run_dirs:
         for r in load_records(d):
+            if r.get("status") == "backend_error" and _key(r) in records:
+                continue  # an infrastructure failure never replaces a real result
             records[_key(r)] = r  # a later run of the same item replaces the earlier one
     scrub = Scrubber()
     catalog = load_catalog()

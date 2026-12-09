@@ -176,6 +176,8 @@ class OllamaBackend:
                 r.raise_for_status()
                 data = r.json()
             except (httpx.HTTPError, ValueError) as e:
+                if gpu_paused():  # e.g. the model was unloaded or ran out of memory because the GPU was handed over
+                    raise GpuPaused from e
                 return Generation(text="", latency_s=time.perf_counter() - t0, error=f"ollama: {e}")
         latency = time.perf_counter() - t0
 
