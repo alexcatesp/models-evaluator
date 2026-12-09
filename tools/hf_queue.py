@@ -121,7 +121,9 @@ def add_models_yaml(entry: dict, quant: str, ollama_name: str, from_ollama: bool
             lines.append(f"    params_b: {entry['params_b']}")
         if entry.get("active_b"):
             lines.append(f"    active_b: {entry['active_b']}")
-        source = f"https://ollama.com/library/{ollama_name.split(':')[0]}" if from_ollama else f"{HF}/{entry['repo']}"
+        repo_name = ollama_name.split(":")[0]  # "name" is in the library; "vendor/name" is the vendor's own page
+        page = repo_name if "/" in repo_name else f"library/{repo_name}"
+        source = f"https://ollama.com/{page}" if from_ollama else f"{HF}/{entry['repo']}"
         lines += [f"    quant: {quant}", f"    think: {'null' if mode is None else str(mode).lower()}",
                   "    num_ctx: 16384", "    tier: local", f"    source: {source}"]  # fmt: skip
         if not from_ollama:

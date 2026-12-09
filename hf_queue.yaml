@@ -11,6 +11,7 @@
 # Descartados por tamaño: Qwen4-35B-A3B (23 GB incluso en IQ2_XXS), Inkling-2-Small (205 GB), Qwen3.8-Flash-Next,
 # DeepSeek-V4*, GLM-5*, Mistral-Large-4, Mistral-Small-4 119B, Nemotron-3.5-Bolt 74B.
 queue:
+  - {id: nanbeige4.3-3b, label: Nanbeige4.3 3B, released: "2026-12-08", repo: Nanbeige/Nanbeige4.3-3B-GGUF, base: Nanbeige/Nanbeige4.3-3B, family: nanbeige, params_b: 4.2, modes: [false, true], ollama: "nanbeige/Nanbeige4.3-3B:q8_0", note: "added at the user's request; vendor build, Ollama metadata reports Q4_K_M although its size (4.4 GB) is that of Q8_0"}
   - {id: flint-v1.1, label: Flint v1.1, released: "2026-12-02", repo: unsloth/flint-v1.1-GGUF, base: RecursiveSI/flint-v1.1, family: flint}
   - {id: minicpm5-15b-a2.5b, label: MiniCPM5 15B-A2.5B, released: "2026-11-18", repo: openbmb/MiniCPM5-15B-A2.5B-GGUF, base: openbmb/MiniCPM5-15B-A2.5B, family: minicpm, params_b: 15, active_b: 2.5}
   - {id: arete-27b, label: Arete 27B, released: "2026-11-06", repo: bartowski/NousResearch_Arete-27B-GGUF, base: NousResearch/Arete-27B, family: arete, params_b: 27.4, note: "Nous Research fine-tune of Qwen3.8-27B"}
