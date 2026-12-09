@@ -1,0 +1,13 @@
+{
+ "orden": [
+  "aviso",
+  "copia",
+  "parar",
+  "migrar",
+  "desplegar",
+  "documentar",
+  "probar",
+  "abrir",
+  "monitor"
+ ]
+}

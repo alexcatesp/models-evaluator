@@ -1,0 +1,44 @@
+{
+ "asignaciones": [
+  {
+   "tarea": "escenario",
+   "persona": "rosa",
+   "inicio": 0
+  },
+  {
+   "tarea": "sonido",
+   "persona": "rosa",
+   "inicio": 3
+  },
+  {
+   "tarea": "luces",
+   "persona": "rosa",
+   "inicio": 5
+  },
+  {
+   "tarea": "catering",
+   "persona": "juan",
+   "inicio": 3
+  },
+  {
+   "tarea": "sillas",
+   "persona": "juan",
+   "inicio": 7
+  },
+  {
+   "tarea": "carteles",
+   "persona": "mia",
+   "inicio": 2
+  },
+  {
+   "tarea": "ensayo",
+   "persona": "mia",
+   "inicio": 7
+  },
+  {
+   "tarea": "puertas",
+   "persona": "juan",
+   "inicio": 9
+  }
+ ]
+}

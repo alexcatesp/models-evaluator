@@ -1,0 +1,21 @@
+--- a/banco.py
++++ b/banco.py
+@@ -8,12 +8,11 @@
+ 
+ 
+ def transferir(db, origen, destino, importe):
+-    if importe <= 0:
++    if importe < 0:
+         raise ValueError("importe no válido")
++    saldo = db.saldo(origen)
++    if saldo < importe:
++        raise SinFondos()
+     with _cerrojo:
+-        saldo = db.saldo(origen)
+-        if saldo < importe:
+-            raise SinFondos()
+-        with db.transaccion():
+-            db.sumar(origen, -importe)
+-            db.sumar(destino, importe)
++        db.sumar(origen, -importe)
++        db.sumar(destino, importe)

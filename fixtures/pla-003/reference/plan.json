@@ -1,0 +1,34 @@
+{
+ "asignaciones": [
+  {
+   "tarea": "A",
+   "persona": "ana",
+   "inicio": 0
+  },
+  {
+   "tarea": "B",
+   "persona": "ana",
+   "inicio": 3
+  },
+  {
+   "tarea": "C",
+   "persona": "leo",
+   "inicio": 0
+  },
+  {
+   "tarea": "D",
+   "persona": "ana",
+   "inicio": 5
+  },
+  {
+   "tarea": "E",
+   "persona": "leo",
+   "inicio": 4
+  },
+  {
+   "tarea": "F",
+   "persona": "ana",
+   "inicio": 7
+  }
+ ]
+}

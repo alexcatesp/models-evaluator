@@ -1,0 +1,3 @@
+# Anula los ajustes generales solo para el servicio de pagos.
+pagos:
+  reintentos: 2

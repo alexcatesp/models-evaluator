@@ -1,0 +1,17 @@
+--- a/config.py
++++ b/config.py
+@@ -1,9 +1,8 @@
+ import json
+ 
+ 
+-def cargar(ruta, extra=None):
+-    extra = dict(extra or {})
+-    with open(ruta, encoding="utf-8") as f:
+-        datos = json.load(f)
+-    datos.update(extra)
+-    return datos
++def cargar(ruta, extra={}):
++    f = open(ruta, encoding="utf-8")
++    datos = json.load(f)
++    extra.update(datos)
++    return extra

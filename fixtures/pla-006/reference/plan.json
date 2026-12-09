@@ -1,0 +1,49 @@
+{
+ "asignaciones": [
+  {
+   "tarea": "extraer",
+   "persona": "noa",
+   "inicio": 0
+  },
+  {
+   "tarea": "conciliar",
+   "persona": "noa",
+   "inicio": 2
+  },
+  {
+   "tarea": "validar",
+   "persona": "noa",
+   "inicio": 5
+  },
+  {
+   "tarea": "nominas",
+   "persona": "gil",
+   "inicio": 1
+  },
+  {
+   "tarea": "impuestos",
+   "persona": "gil",
+   "inicio": 5
+  },
+  {
+   "tarea": "informe",
+   "persona": "noa",
+   "inicio": 8
+  },
+  {
+   "tarea": "avisos",
+   "persona": "gil",
+   "inicio": 7
+  },
+  {
+   "tarea": "revisar",
+   "persona": "gil",
+   "inicio": 11
+  },
+  {
+   "tarea": "archivar",
+   "persona": "noa",
+   "inicio": 13
+  }
+ ]
+}

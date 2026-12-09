@@ -1,0 +1,44 @@
+{
+ "asignaciones": [
+  {
+   "tarea": "cortar",
+   "persona": "marta",
+   "inicio": 0
+  },
+  {
+   "tarea": "lijar",
+   "persona": "pau",
+   "inicio": 2
+  },
+  {
+   "tarea": "taladrar",
+   "persona": "marta",
+   "inicio": 2
+  },
+  {
+   "tarea": "montar",
+   "persona": "marta",
+   "inicio": 5
+  },
+  {
+   "tarea": "barnizar",
+   "persona": "pau",
+   "inicio": 8
+  },
+  {
+   "tarea": "herrajes",
+   "persona": "marta",
+   "inicio": 8
+  },
+  {
+   "tarea": "embalar",
+   "persona": "marta",
+   "inicio": 10
+  },
+  {
+   "tarea": "plantillas",
+   "persona": "ines",
+   "inicio": 0
+  }
+ ]
+}
