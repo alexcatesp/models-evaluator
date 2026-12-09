@@ -64,6 +64,7 @@ def _cell(rs: list[dict]) -> dict[str, Any]:
         "pass_rate": mean(1.0 if r["passed"] else 0.0 for r in rs),
         "cost_usd": _avg([_cost(r) for r in excl]),
         "latency_s": _avg([r["totals"]["latency_s"] for r in excl]),
+        "energy_wh": _avg([r["totals"].get("energy_wh") for r in excl]),
     }
 
 
