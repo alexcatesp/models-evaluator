@@ -24,7 +24,7 @@ const T = {
     "board.sub": "Índice: media de las nueve familias de encargos, todas con el mismo peso. Velocidad y energía, solo de ejecuciones con la GPU en exclusiva.",
     "board.all": "Todos", "board.claude": "Claude", "board.local": "Locales",
     "col.model": "Modelo", "col.index": "Índice", "col.util": "Utilidades", "col.consist": "Constancia", "col.consist.t": "Encargos que acierta en todas las repeticiones (pass^k)",
-    "col.latency": "Tiempo por encargo", "col.cost": "Coste por encargo", "col.vs": "Nota vs {m} ({l})", "col.vs.t": "Nota media del modelo en los encargos de nivel {n}, dividida por la de {m}: 100 % = igual de bueno que Claude de ese nivel.", "col.vsl": "vs su Claude", "col.energy": "Energía", "col.vram": "VRAM", "col.lang": "Español − inglés", "col.cover": "Familias medidas",
+    "col.latency": "Tiempo por encargo", "col.cost": "Coste por encargo", "col.vs": "Nota vs {m} ({l})", "col.vs.t": "Nota media del modelo en los encargos de nivel {n}, dividida por la de {m}: 100 % = igual de bueno que Claude de ese nivel; si lo supera en esta muestra se muestra «≥100 %».", "col.vsl": "vs su Claude", "col.energy": "Energía", "col.vram": "VRAM", "col.lang": "Español − inglés", "col.cover": "Familias medidas",
     "mode.think": "razona", "tier.frontier": "Claude (suscripción)", "tier.local": "Local (Ollama)",
     "cost.local": "luz", "cost.title": "Precio equivalente de la API (solo Claude). Los locales se miden en energía (Wh), no en dinero.",
     "scatter.cost": "Calidad frente a energía", "scatter.latency": "Calidad frente a tiempo",
@@ -81,7 +81,7 @@ const T = {
     "board.sub": "Index: mean over the nine job families, equally weighted. Speed and energy come only from runs with the GPU to themselves.",
     "board.all": "All", "board.claude": "Claude", "board.local": "Local",
     "col.model": "Model", "col.index": "Index", "col.util": "Utilities", "col.consist": "Consistency", "col.consist.t": "Jobs it gets right in every repetition (pass^k)",
-    "col.latency": "Time per job", "col.cost": "Cost per job", "col.vs": "Score vs {m} ({l})", "col.vs.t": "Mean score on level-{n} jobs divided by {m}'s: 100 % = as good as the Claude model of that level.", "col.vsl": "vs its Claude", "col.energy": "Energy", "col.vram": "VRAM", "col.lang": "Spanish − English", "col.cover": "Families measured",
+    "col.latency": "Time per job", "col.cost": "Cost per job", "col.vs": "Score vs {m} ({l})", "col.vs.t": "Mean score on level-{n} jobs divided by {m}'s: 100 % = as good as the Claude model of that level; if it beats it in this sample it shows “≥100 %”.", "col.vsl": "vs its Claude", "col.energy": "Energy", "col.vram": "VRAM", "col.lang": "Spanish − English", "col.cover": "Families measured",
     "mode.think": "reasoning", "tier.frontier": "Claude (subscription)", "tier.local": "Local (Ollama)",
     "cost.local": "power", "cost.title": "API-equivalent price (Claude only). Local models are measured in energy (Wh), not money.",
     "scatter.cost": "Quality against energy", "scatter.latency": "Quality against time",
@@ -179,6 +179,8 @@ const SHAPES = { claude: "circle", qwen35: "square", gemma: "triangle", inkling:
 const lineOf = (id) => id.startsWith("claude") ? "claude" : id.startsWith("gemma") ? "gemma" : id.startsWith("inkling") ? "inkling" : id.startsWith("qwen3.8") ? "qwen38" : "qwen35";
 const LEVEL_CLAUDE = { 1: "claude-haiku", 2: "claude-sonnet", 3: "claude-opus" };
 const isLocal = (id) => !id.startsWith("claude-") && !id.startsWith("gemini");
+// A ratio can exceed 1 (the model beat the reference in that sample); shown as "≥100 %" so 100 % reads as the ceiling.
+const ratioTxt = (x) => (x == null ? "—" : x > 1.0005 ? "≥100 %" : `${fmt(x * 100)} %`);
 const costTxt = (id, m) => (isLocal(id) ? (m.energy_wh == null ? "—" : `${fmt(m.energy_wh, 2)} Wh`) : usd(m.cost_usd));
 // score of a model at a level divided by the score of the Claude model that level maps to (e.g. Gemma / Haiku at level 1)
 const vsClaude = (row, n) => {
@@ -292,7 +294,7 @@ function ticket(f, l) {
   if (!c.choice) return empty(t("matrix.refzero"));
   const m = c.models[c.choice];
   const onlyRef = c.choice === c.reference && c.qualified.length === 1;
-  const how = onlyRef ? t("matrix.onlyref", { thr: thr() }) : `${t("matrix.ofref", { p: pct(m.score / c.ref_score), m: mlabel(c.reference) })} · ${costTxt(c.choice, m)}`;
+  const how = onlyRef ? t("matrix.onlyref", { thr: thr() }) : `${t("matrix.ofref", { p: ratioTxt(m.score / c.ref_score), m: mlabel(c.reference) })} · ${costTxt(c.choice, m)}`;
   return `<button type="button" class="ticket" style="--c:var(--line-${lineOf(c.choice)})" data-cell="${f.id}|${l}" aria-expanded="false">
     <span class="who">${glyph(c.choice, 15)}${esc(model(c.choice).label)}${model(c.choice).think ? ` <span class="mode">${t("mode.think")}</span>` : ""}</span>
     <span class="how">${how}</span>
@@ -306,7 +308,7 @@ function cellDetail(fid, l) {
     <h3 style="margin-top:0">${t("matrix.detail", { fam: esc(famName(fid)), l })}</h3>
     <div class="tablewrap" style="margin-top:0.5rem"><table>
       <thead><tr><th>${t("col.model")}</th><th class="n">${t("col.index")}</th><th class="n">${t("col.vs", { m: mlabel(LEVEL_CLAUDE[l]), l: "N" + l })}</th><th class="n">${t("col.cost")} / ${t("col.energy")}</th><th class="n">${t("col.latency")}</th><th class="n">n</th><th></th></tr></thead>
-      <tbody>${rows.map(([id, m]) => `<tr><td>${mname(id)}</td><td class="n">${pts(m.score)}</td><td class="n">${c.models[LEVEL_CLAUDE[l]]?.score ? fmt((m.score / c.models[LEVEL_CLAUDE[l]].score) * 100) + " %" : "—"}</td><td class="n">${costTxt(id, m)}</td><td class="n">${secs(m.latency_s)}</td><td class="n">${m.n}</td><td>${(c.qualified || []).includes(id) ? `<span class="pass">✓ ${t("matrix.qualifies")}</span>` : ""}</td></tr>`).join("")}</tbody>
+      <tbody>${rows.map(([id, m]) => `<tr><td>${mname(id)}</td><td class="n">${pts(m.score)}</td><td class="n">${c.models[LEVEL_CLAUDE[l]]?.score ? ratioTxt(m.score / c.models[LEVEL_CLAUDE[l]].score) : "—"}</td><td class="n">${costTxt(id, m)}</td><td class="n">${secs(m.latency_s)}</td><td class="n">${m.n}</td><td>${(c.qualified || []).includes(id) ? `<span class="pass">✓ ${t("matrix.qualifies")}</span>` : ""}</td></tr>`).join("")}</tbody>
     </table></div>
     <p class="note"><a href="#/tareas?f=${fid}&l=${l}">${t("matrix.seeTasks")}</a></p>
   </div>`;
@@ -334,7 +336,7 @@ const COLS = [
   { key: "consist", label: "col.consist", v: (r) => r[passKey(r)], f: (x) => pct(x), title: () => t("col.consist.t") },
   { key: "latency_s", label: "col.latency", v: (r) => r.latency_s, f: secs },
   { key: "cost", label: "col.cost", v: (r) => (isLocal(r.model_id) ? null : r.cost_usd_equiv), f: (x) => (x == null ? "—" : usd(x)), title: () => t("cost.title", { p: DATA.settings.electricity_usd_per_kwh }) },
-  ...[1, 2, 3].map((n) => ({ key: `vs${n}`, label: "col.vsl", v: (r) => vsClaude(r, n), f: (x) => (x == null ? "—" : `${fmt(x * 100)} %`),
+  ...[1, 2, 3].map((n) => ({ key: `vs${n}`, label: "col.vsl", v: (r) => vsClaude(r, n), f: ratioTxt,
     head: () => t("col.vs", { m: mlabel(LEVEL_CLAUDE[n]), l: "N" + n }), title: () => t("col.vs.t", { n, m: mlabel(LEVEL_CLAUDE[n]) }) })),
   { key: "energy_wh", label: "col.energy", v: (r) => r.energy_wh, f: (x) => (x == null ? "—" : `${fmt(x, 2)} Wh`) },
   { key: "vram", label: "col.vram", v: (r) => r.vram_peak_mb, f: (x) => (x == null ? "—" : `${fmt(x / 1024, 1)} GB`) },
