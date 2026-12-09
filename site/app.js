@@ -5,7 +5,7 @@ const T = {
     skip: "Saltar al contenido", loading: "Cargando resultados…", code: "Código", theme: "Cambiar tema claro u oscuro",
     "nav.routing": "Enrutado", "nav.models": "Modelos", "nav.tasks": "Tareas", "nav.method": "Método",
     "hero.title": "¿En qué modelo delego este encargo?",
-    "hero.lead": "Ponemos a Claude Haiku, Sonnet y Opus frente a modelos abiertos que caben en una GPU de 16 GB, con {tasks} encargos como los que un agente delega en un subagente: auditar código, corregir hallazgos, criticar un documento, investigar en páginas web. Cada casilla da el modelo más barato que alcanza al menos el {thr} de la nota de Opus en esos encargos.",
+    "hero.lead": "Ponemos a Claude Haiku, Sonnet y Opus frente a modelos abiertos que caben en una GPU de 16 GB, con {tasks} encargos como los que un agente delega en un subagente: auditar código, corregir hallazgos, criticar un documento, investigar en páginas web. Cada casilla da el modelo más barato que alcanza al menos el {thr} de la nota del Claude de su nivel (Haiku en el nivel 1, Sonnet en el 2, Opus en el 3).",
     "status.label": "Estado del barrido",
     "status.models": "{n} de {total} modelos con resultados",
     "status.reps": "{done} de {target} repeticiones completas",
@@ -13,9 +13,9 @@ const T = {
     "status.partial": "Barrido en curso: las cifras cambiarán y las casillas sin datos se irán llenando.",
     "matrix.level": "Nivel {l}", "matrix.l1": "nivel Haiku", "matrix.l2": "nivel Sonnet", "matrix.l3": "nivel Opus",
     "matrix.util": "índice aparte",
-    "matrix.ofref": "{p} de Opus", "matrix.onlyref": "nadie más llega al {thr}",
+    "matrix.ofref": "{p} de {m}", "matrix.onlyref": "nadie más llega al {thr}",
     "matrix.none": "No hay encargos de este nivel",
-    "matrix.pending": "Pendiente de medir", "matrix.noref": "Falta medir Opus", "matrix.refzero": "Opus tampoco lo resuelve",
+    "matrix.pending": "Pendiente de medir", "matrix.noref": "Falta medir el Claude de este nivel", "matrix.refzero": "Ni el Claude de este nivel lo resuelve",
     "matrix.legend.hollow": "Contorno: el mismo modelo con razonamiento activado",
     "matrix.detail": "Todos los modelos en {fam}, nivel {l}",
     "matrix.seeTasks": "Ver estos encargos",
@@ -45,8 +45,8 @@ const T = {
     "models.noresults": "Sin resultados todavía", "models.cells": "Basta en {n} casillas",
     "model.specs": "Ficha", "model.params": "Parámetros", "model.active": "activos", "model.quant": "Cuantización", "model.ctx": "Contexto",
     "model.backend": "Cómo se ejecuta", "model.source": "Origen", "model.modelfile": "Modelfile", "model.think": "Razonamiento", "model.on": "activado", "model.off": "desactivado",
-    "model.goodfor": "Para qué sirve", "model.goodfor.sub": "Casillas en las que alcanza el {thr} de Opus.", "model.goodfor.none": "Ninguna casilla todavía.",
-    "model.chosen": "elegido", "model.weak": "Dónde no conviene", "model.weak.sub": "Casillas en las que no llega a la mitad de la nota de Opus.",
+    "model.goodfor": "Para qué sirve", "model.goodfor.sub": "Casillas en las que alcanza el {thr} del Claude de su nivel.", "model.goodfor.none": "Ninguna casilla todavía.",
+    "model.chosen": "elegido", "model.weak": "Dónde no conviene", "model.weak.sub": "Casillas en las que no llega a la mitad de la nota del Claude de su nivel.",
     "model.byfam": "Nota por familia", "model.ref": "Opus",
     "tasks.title": "Encargos", "tasks.sub": "{n} encargos públicos. Son réplicas sintéticas de delegaciones reales: tienen la forma del encargo, no su contenido.",
     "tasks.family": "Familia", "tasks.level": "Nivel", "tasks.track": "Tipo", "tasks.all": "Todos", "tasks.atomic": "Una respuesta", "tasks.agentic": "Con herramientas",
@@ -62,7 +62,7 @@ const T = {
     skip: "Skip to content", loading: "Loading results…", code: "Code", theme: "Toggle light or dark theme",
     "nav.routing": "Routing", "nav.models": "Models", "nav.tasks": "Tasks", "nav.method": "Method",
     "hero.title": "Which model should get this job?",
-    "hero.lead": "Claude Haiku, Sonnet and Opus against open models that fit on a 16 GB GPU, on {tasks} jobs like the ones an agent hands to a subagent: audit code, fix findings, critique a document, research web pages. Each cell names the cheapest model that scores at least {thr} of Opus on those jobs.",
+    "hero.lead": "Claude Haiku, Sonnet and Opus against open models that fit on a 16 GB GPU, on {tasks} jobs like the ones an agent hands to a subagent: audit code, fix findings, critique a document, research web pages. Each cell names the cheapest model that scores at least {thr} of the Claude model of its level (Haiku at level 1, Sonnet at 2, Opus at 3).",
     "status.label": "Sweep status",
     "status.models": "{n} of {total} models with results",
     "status.reps": "{done} of {target} repetitions complete",
@@ -70,9 +70,9 @@ const T = {
     "status.partial": "Sweep in progress: figures will change and empty cells will fill in.",
     "matrix.level": "Level {l}", "matrix.l1": "Haiku level", "matrix.l2": "Sonnet level", "matrix.l3": "Opus level",
     "matrix.util": "separate index",
-    "matrix.ofref": "{p} of Opus", "matrix.onlyref": "nothing else reaches {thr}",
+    "matrix.ofref": "{p} of {m}", "matrix.onlyref": "nothing else reaches {thr}",
     "matrix.none": "No jobs at this level",
-    "matrix.pending": "Not measured yet", "matrix.noref": "Opus not measured yet", "matrix.refzero": "Opus fails these too",
+    "matrix.pending": "Not measured yet", "matrix.noref": "Claude of this level not measured yet", "matrix.refzero": "Even the Claude of this level fails these",
     "matrix.legend.hollow": "Outline: the same model with reasoning on",
     "matrix.detail": "All models on {fam}, level {l}",
     "matrix.seeTasks": "See these jobs",
@@ -102,8 +102,8 @@ const T = {
     "models.noresults": "No results yet", "models.cells": "Enough in {n} cells",
     "model.specs": "Specs", "model.params": "Parameters", "model.active": "active", "model.quant": "Quantization", "model.ctx": "Context",
     "model.backend": "How it runs", "model.source": "Source", "model.modelfile": "Modelfile", "model.think": "Reasoning", "model.on": "on", "model.off": "off",
-    "model.goodfor": "What it is good for", "model.goodfor.sub": "Cells where it reaches {thr} of Opus.", "model.goodfor.none": "No cells yet.",
-    "model.chosen": "chosen", "model.weak": "Where to avoid it", "model.weak.sub": "Cells where it scores less than half of Opus.",
+    "model.goodfor": "What it is good for", "model.goodfor.sub": "Cells where it reaches {thr} of the Claude model of its level.", "model.goodfor.none": "No cells yet.",
+    "model.chosen": "chosen", "model.weak": "Where to avoid it", "model.weak.sub": "Cells where it scores less than half of the Claude model of its level.",
     "model.byfam": "Score by family", "model.ref": "Opus",
     "tasks.title": "Jobs", "tasks.sub": "{n} public jobs. They are synthetic replicas of real delegations: the shape of the job, not its content.",
     "tasks.family": "Family", "tasks.level": "Level", "tasks.track": "Type", "tasks.all": "All", "tasks.atomic": "Single answer", "tasks.agentic": "With tools",
@@ -291,8 +291,8 @@ function ticket(f, l) {
   if (!c.reference) return empty(t("matrix.noref"));
   if (!c.choice) return empty(t("matrix.refzero"));
   const m = c.models[c.choice];
-  const onlyRef = c.choice === DATA.settings.reference && c.qualified.length === 1;
-  const how = onlyRef ? t("matrix.onlyref", { thr: thr() }) : `${t("matrix.ofref", { p: pct(m.score / c.ref_score) })} · ${costTxt(c.choice, m)}`;
+  const onlyRef = c.choice === c.reference && c.qualified.length === 1;
+  const how = onlyRef ? t("matrix.onlyref", { thr: thr() }) : `${t("matrix.ofref", { p: pct(m.score / c.ref_score), m: mlabel(c.reference) })} · ${costTxt(c.choice, m)}`;
   return `<button type="button" class="ticket" style="--c:var(--line-${lineOf(c.choice)})" data-cell="${f.id}|${l}" aria-expanded="false">
     <span class="who">${glyph(c.choice, 15)}${esc(model(c.choice).label)}${model(c.choice).think ? ` <span class="mode">${t("mode.think")}</span>` : ""}</span>
     <span class="how">${how}</span>
@@ -305,8 +305,8 @@ function cellDetail(fid, l) {
   return `<div class="cell-detail">
     <h3 style="margin-top:0">${t("matrix.detail", { fam: esc(famName(fid)), l })}</h3>
     <div class="tablewrap" style="margin-top:0.5rem"><table>
-      <thead><tr><th>${t("col.model")}</th><th class="n">${t("col.index")}</th><th class="n">Opus = 100</th><th class="n">${t("col.vs", { m: mlabel(LEVEL_CLAUDE[l]), l: "N" + l })}</th><th class="n">${t("col.cost")} / ${t("col.energy")}</th><th class="n">${t("col.latency")}</th><th class="n">n</th><th></th></tr></thead>
-      <tbody>${rows.map(([id, m]) => `<tr><td>${mname(id)}</td><td class="n">${pts(m.score)}</td><td class="n">${c.ref_score ? fmt((m.score / c.ref_score) * 100) : "—"}</td><td class="n">${c.models[LEVEL_CLAUDE[l]]?.score ? fmt((m.score / c.models[LEVEL_CLAUDE[l]].score) * 100) + " %" : "—"}</td><td class="n">${costTxt(id, m)}</td><td class="n">${secs(m.latency_s)}</td><td class="n">${m.n}</td><td>${(c.qualified || []).includes(id) ? `<span class="pass">✓ ${t("matrix.qualifies")}</span>` : ""}</td></tr>`).join("")}</tbody>
+      <thead><tr><th>${t("col.model")}</th><th class="n">${t("col.index")}</th><th class="n">${t("col.vs", { m: mlabel(LEVEL_CLAUDE[l]), l: "N" + l })}</th><th class="n">${t("col.cost")} / ${t("col.energy")}</th><th class="n">${t("col.latency")}</th><th class="n">n</th><th></th></tr></thead>
+      <tbody>${rows.map(([id, m]) => `<tr><td>${mname(id)}</td><td class="n">${pts(m.score)}</td><td class="n">${c.models[LEVEL_CLAUDE[l]]?.score ? fmt((m.score / c.models[LEVEL_CLAUDE[l]].score) * 100) + " %" : "—"}</td><td class="n">${costTxt(id, m)}</td><td class="n">${secs(m.latency_s)}</td><td class="n">${m.n}</td><td>${(c.qualified || []).includes(id) ? `<span class="pass">✓ ${t("matrix.qualifies")}</span>` : ""}</td></tr>`).join("")}</tbody>
     </table></div>
     <p class="note"><a href="#/tareas?f=${fid}&l=${l}">${t("matrix.seeTasks")}</a></p>
   </div>`;
