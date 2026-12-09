@@ -159,6 +159,16 @@ def publish(run_id: str) -> None:
     _print_summary(RESULTS_DIR / "runs" / run_id)
 
 
+@app.command("build-site")
+def build_site(runs: Csv = None) -> None:
+    """Genera los datos de la web (site/data/) a partir de las ejecuciones f4-* (o las indicadas)."""
+    from subbench import RESULTS_DIR
+    from subbench.site import build
+
+    dirs = [RESULTS_DIR / "runs" / r for r in _split(runs)] if runs else None
+    console.print(build(dirs))
+
+
 @app.command("sandbox-build")
 def sandbox_build() -> None:
     """Construye la imagen Docker del sandbox (wheels descargados en el host)."""

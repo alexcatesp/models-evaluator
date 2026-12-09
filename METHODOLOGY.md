@@ -161,6 +161,22 @@ La calidad no depende del hardware (mismo modelo, misma cuantización y mismo mu
 resultados de distintas GPU se pueden comparar. La velocidad y la energía sí dependen de la GPU, y la web las
 muestra junto a la GPU de cada ejecución.
 
+### GPU compartida
+
+La GPU de la máquina de referencia la comparte otro proyecto. La calidad no depende de eso, pero la velocidad,
+la VRAM y la energía sí. Al cargar cada modelo se anota el uso de la GPU por otros procesos. Si pasa de 3 GB de
+VRAM o del 20 % de utilización, los registros llevan `gpu_shared: true` y no cuentan para la velocidad, la VRAM
+ni la energía publicadas. Si el otro trabajo pide la GPU a mitad de un encargo, ese encargo se descarta y se
+repite entero.
+
+### Matriz de enrutado
+
+Para cada familia y nivel, la web propone el modelo más barato cuya nota media alcanza el 90 % de la de Opus en
+los mismos encargos. Solo compiten los modelos que han hecho todos los encargos de esa casilla que hizo Opus. El
+coste por encargo es el precio equivalente de la API para Claude y, para los locales, la electricidad medida a
+0,25 $/kWh. Con unos cuatro encargos por casilla, la matriz orienta pero no es concluyente: cada casilla dice
+cuántas ejecuciones la respaldan.
+
 ## Privacidad
 
 Los modelos locales corren en `localhost`. El código y los comandos generados se ejecutan en Docker con

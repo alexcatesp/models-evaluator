@@ -7,16 +7,19 @@
 models:
   # --- Frontier references (Anthropic) ---
   - id: claude-haiku
+    label: Claude Haiku
     backend: claude_cli
     model: haiku
     family: claude
     tier: frontier
   - id: claude-sonnet
+    label: Claude Sonnet
     backend: claude_cli
     model: sonnet
     family: claude
     tier: frontier
   - id: claude-opus
+    label: Claude Opus
     backend: claude_cli
     model: opus
     family: claude
@@ -24,6 +27,7 @@ models:
 
   # --- Local models (Ollama, GGUF) ---
   - id: gemma4-12b-q4km
+    label: Gemma 4 12B
     backend: ollama
     model: gemma4:12b
     family: gemma
@@ -33,6 +37,7 @@ models:
     num_ctx: 16384
     tier: local
   - id: qwen3.8-27b-q2k
+    label: Qwen3.8 27B
     backend: ollama
     model: qwen3.8:27b
     family: qwen
@@ -47,6 +52,7 @@ models:
   # parser and sampling (modelfiles/*.Modelfile); their GGUF template, as Ollama converts it, breaks thinking.
   # Reasoning models: one entry per mode.
   - id: qwen3.5-4b-q8
+    label: Qwen3.5 4B
     backend: ollama
     model: qwen3.5:4b-q8_0
     family: qwen
@@ -57,6 +63,7 @@ models:
     tier: local
     source: https://ollama.com/library/qwen3.5
   - id: qwen3.5-4b-q8-think
+    label: Qwen3.5 4B
     backend: ollama
     model: qwen3.5:4b-q8_0
     family: qwen
@@ -68,6 +75,7 @@ models:
     source: https://ollama.com/library/qwen3.5
   # Jackrong's SFT of Qwen3.5-4B on ~250k DeepSeek-V4-Pro answers (maths and science only, no code).
   - id: dsv4pro-qwen3.5-4b-q8
+    label: Qwen3.5 4B DSV4-Pro distill
     backend: ollama
     model: subbench/dsv4pro-qwen3.5-4b:q8_0
     family: qwen
@@ -79,6 +87,7 @@ models:
     source: https://huggingface.co/mradermacher/DeepSeek-V4-Pro-Qwen3.5-4B-GGUF
     modelfile: modelfiles/dsv4pro-qwen3.5-4b.Modelfile
   - id: dsv4pro-qwen3.5-4b-q8-think
+    label: Qwen3.5 4B DSV4-Pro distill
     backend: ollama
     model: subbench/dsv4pro-qwen3.5-4b:q8_0
     family: qwen
@@ -91,6 +100,7 @@ models:
     modelfile: modelfiles/dsv4pro-qwen3.5-4b.Modelfile
   # The same distill "decensored" with Heretic (weight ablation, no training; KL 0.038 per its card).
   - id: dsv4pro-qwen3.5-4b-heretic-q8
+    label: Qwen3.5 4B DSV4-Pro distill heretic
     backend: ollama
     model: subbench/dsv4pro-qwen3.5-4b-heretic:q8_0
     family: qwen
@@ -102,6 +112,7 @@ models:
     source: https://huggingface.co/mradermacher/DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic-GGUF
     modelfile: modelfiles/dsv4pro-qwen3.5-4b-heretic.Modelfile
   - id: dsv4pro-qwen3.5-4b-heretic-q8-think
+    label: Qwen3.5 4B DSV4-Pro distill heretic
     backend: ollama
     model: subbench/dsv4pro-qwen3.5-4b-heretic:q8_0
     family: qwen
@@ -118,6 +129,7 @@ models:
   # instead, Unsloth's UD-Q3_K_XL, the largest quant that fits 16 GB with 16k context. Reasoning cannot be fully
   # turned off (model card): think=false is its minimum effort, think=true its default (high).
   - id: inkling2-mini-q3kxl
+    label: Inkling-2-Mini 26B
     backend: ollama
     model: subbench/inkling2-mini:q3kxl
     family: inkling
@@ -130,6 +142,7 @@ models:
     source: https://huggingface.co/unsloth/Inkling-2-Mini-GGUF
     modelfile: modelfiles/inkling2-mini-q3kxl.Modelfile
   - id: inkling2-mini-q3kxl-think
+    label: Inkling-2-Mini 26B
     backend: ollama
     model: subbench/inkling2-mini:q3kxl
     family: inkling

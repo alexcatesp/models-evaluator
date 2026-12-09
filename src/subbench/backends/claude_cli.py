@@ -125,6 +125,11 @@ class ClaudeCliBackend:
                 last_err = f"timeout after {self.timeout_s}s"
                 attempt += 1
                 continue
+            except OSError as e:  # e.g. claude.exe being replaced by an auto-update (WinError 216)
+                last_err = f"cannot start the CLI: {e}"
+                attempt += 1
+                time.sleep(60)
+                continue
             latency = time.perf_counter() - t0
             try:
                 data = json.loads(proc.stdout)

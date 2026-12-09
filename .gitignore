@@ -27,3 +27,7 @@ results/runs/*/raw.jsonl
 
 # local smoke tests of harnesses/backends (never published)
 results/runs/smoke-*/
+
+# Web data: versioned only once the F4 sweep is complete (no public web with preliminary data)
+site/data/
+.playwright-mcp/
