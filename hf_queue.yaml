@@ -1,0 +1,38 @@
+# Cola de modelos de Hugging Face para el barrido local (tools/hf_queue.py). De más reciente a más antiguo.
+# Criterio (decidido con el usuario el 2026-12-09): todo modelo de chat que quepa en la GPU de 16 GB (GGUF de un
+# solo fichero o partido, <= max_gb, por defecto 13.4 GB: 13.6 GB de Inkling-2-Mini ya cupo con 16k de contexto), de
+# laboratorios o grupos reconocidos y en su versión oficial. Sin fine-tunes comunitarios ni «uncensored», salvo que
+# se pidan aparte. Se descarga, se prueba, se borra. `modes: [false, true]` = el modelo tiene interruptor de
+# razonamiento; sin `modes`, se evalúa con el comportamiento por defecto del modelo (think: null).
+# `ollama:` = etiqueta de la biblioteca de Ollama (plantilla/renderer/muestreo oficiales; el usuario lo permitió el
+# 2026-12-09): se usa cuando encaja en la GPU con una cuantización comparable. `renderer:` = RENDERER/PARSER para GGUF
+# de la arquitectura qwen35 (la plantilla del GGUF rompe el razonamiento).
+# `base` = repo del que se toma generation_config.json (muestreo del fabricante).
+# Descartados por tamaño: Qwen4-35B-A3B (23 GB incluso en IQ2_XXS), Inkling-2-Small (205 GB), Qwen3.8-Flash-Next,
+# DeepSeek-V4*, GLM-5*, Mistral-Large-4, Mistral-Small-4 119B, Nemotron-3.5-Bolt 74B.
+queue:
+  - {id: flint-v1.1, label: Flint v1.1, released: "2026-12-02", repo: unsloth/flint-v1.1-GGUF, base: RecursiveSI/flint-v1.1, family: flint}
+  - {id: minicpm5-15b-a2.5b, label: MiniCPM5 15B-A2.5B, released: "2026-11-18", repo: openbmb/MiniCPM5-15B-A2.5B-GGUF, base: openbmb/MiniCPM5-15B-A2.5B, family: minicpm, params_b: 15, active_b: 2.5}
+  - {id: arete-27b, label: Arete 27B, released: "2026-11-06", repo: bartowski/NousResearch_Arete-27B-GGUF, base: NousResearch/Arete-27B, family: arete, params_b: 27.4, note: "Nous Research fine-tune of Qwen3.8-27B"}
+  - {id: lfm3-1.7b, label: LFM3 1.7B, released: "2026-10-24", repo: LiquidAI/LFM3-1.7B-GGUF, base: LiquidAI/LFM3-1.7B, family: lfm, params_b: 1.7}
+  - {id: nemotron-dory-4b, label: Nemotron Dory 4B, released: "2026-10-16", repo: nvidia/NVIDIA-Nemotron-Labs-Dory1.0-4B-GGUF, base: nvidia/NVIDIA-Nemotron-Labs-Dory1.0-4B-BF16, family: nemotron, params_b: 4}
+  - {id: lfm2.5-24b-a2b, label: LFM2.5 24B-A2B, released: "2026-10-09", repo: unsloth/LFM2.5-24B-A2B-GGUF, base: LiquidAI/LFM2.5-24B-A2B, family: lfm, params_b: 24, active_b: 2}
+  - {id: nemotron-3.5-bolt-e4b, label: Nemotron 3.5 Bolt E4B, released: "2026-10-05", repo: unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF, base: nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-BF16, family: nemotron, params_b: 4}
+  - {id: minicpm5-2b, label: MiniCPM5 2B, released: "2026-09-06", repo: openbmb/MiniCPM5-2B-GGUF, base: openbmb/MiniCPM5-2B, family: minicpm, params_b: 2}
+  - {id: granite-4.2-30b, label: Granite 4.2 30B, released: "2026-08-07", repo: ibm-granite/granite-4.2-30b-GGUF, base: ibm-granite/granite-4.2-30b, family: granite, params_b: 30}
+  - {id: granite-4.2-8b, label: Granite 4.2 8B, released: "2026-08-07", repo: ibm-granite/granite-4.2-8b-GGUF, base: ibm-granite/granite-4.2-8b, family: granite, params_b: 8, ollama: "granite4.2:8b-q8_0"}
+  - {id: granite-4.2-3b, label: Granite 4.2 3B, released: "2026-08-07", repo: ibm-granite/granite-4.2-3b-GGUF, base: ibm-granite/granite-4.2-3b, family: granite, params_b: 3}
+  - {id: kat-coder-v2.5-dev, label: KAT-Coder V2.5 Dev, released: "2026-07-23", repo: bartowski/Kwaipilot_KAT-Coder-V2.5-Dev-GGUF, base: Kwaipilot/KAT-Coder-V2.5-Dev, family: kat, params_b: 34.7, active_b: 3, note: "Kwaipilot coding model on Qwen3.6-35B-A3B", renderer: qwen3.5}
+  - {id: qwen-agentworld-35b-a3b, label: Qwen AgentWorld 35B-A3B, released: "2026-06-22", repo: unsloth/Qwen-AgentWorld-35B-A3B-GGUF, base: Qwen/Qwen-AgentWorld-35B-A3B, family: qwen, params_b: 34.7, active_b: 3, renderer: qwen3.5}
+  - {id: qwen3.6-35b-a3b, label: Qwen3.6 35B-A3B, released: "2026-04-16", repo: unsloth/Qwen3.6-35B-A3B-GGUF, base: Qwen/Qwen3.6-35B-A3B, family: qwen, params_b: 34.7, active_b: 3, modes: [false, true], renderer: qwen3.5}
+  - {id: granite-4.1-30b, label: Granite 4.1 30B, released: "2026-04-06", repo: ibm-granite/granite-4.1-30b-GGUF, base: ibm-granite/granite-4.1-30b, family: granite, params_b: 30}
+  - {id: granite-4.1-8b, label: Granite 4.1 8B, released: "2026-04-06", repo: ibm-granite/granite-4.1-8b-GGUF, base: ibm-granite/granite-4.1-8b, family: granite, params_b: 8, ollama: "granite4.1:8b-q8_0"}
+  - {id: granite-4.1-3b, label: Granite 4.1 3B, released: "2026-04-06", repo: ibm-granite/granite-4.1-3b-GGUF, base: ibm-granite/granite-4.1-3b, family: granite, params_b: 3}
+  - {id: gemma-4-26b-a4b, label: Gemma 4 26B-A4B, released: "2026-04-01", repo: unsloth/gemma-4-26B-A4B-it-GGUF, base: google/gemma-4-26B-A4B-it, family: gemma, params_b: 26, active_b: 4}
+  - {id: gemma-4-e4b, label: Gemma 4 E4B, released: "2026-04-01", repo: unsloth/gemma-4-E4B-it-GGUF, base: google/gemma-4-E4B-it, family: gemma, params_b: 8, ollama: "gemma4:e4b"}
+  - {id: qwen3.5-35b-a3b, label: Qwen3.5 35B-A3B, released: "2026-02-28", repo: unsloth/Qwen3.5-35B-A3B-GGUF, base: Qwen/Qwen3.5-35B-A3B, family: qwen, params_b: 34.7, active_b: 3, modes: [false, true], renderer: qwen3.5}
+  - {id: qwen3.5-9b, label: Qwen3.5 9B, released: "2026-02-28", repo: unsloth/Qwen3.5-9B-GGUF, base: Qwen/Qwen3.5-9B, family: qwen, params_b: 9, modes: [false, true], ollama: "qwen3.5:9b-q8_0"}
+  - {id: devstral-small-2-24b, label: Devstral Small 2 24B, released: "2025-12-09", repo: unsloth/Devstral-Small-2-24B-Instruct-2512-GGUF, base: mistralai/Devstral-Small-2-24B-Instruct-2512, family: mistral, params_b: 24}
+  - {id: ministral-3-14b, label: Ministral 3 14B, released: "2025-10-31", repo: mistralai/Ministral-3-14B-Instruct-2512-GGUF, base: mistralai/Ministral-3-14B-Instruct-2512, family: mistral, params_b: 14, ollama: "ministral-3:14b"}
+  - {id: ministral-3-8b, label: Ministral 3 8B, released: "2025-10-31", repo: mistralai/Ministral-3-8B-Instruct-2512-GGUF, base: mistralai/Ministral-3-8B-Instruct-2512, family: mistral, params_b: 8}
+  - {id: gpt-oss-20b, label: gpt-oss 20B, released: "2025-08-05", repo: unsloth/gpt-oss-20b-GGUF, base: openai/gpt-oss-20b, family: gpt-oss, params_b: 20, active_b: 3.6, ollama: "gpt-oss:20b", max_gb: 14.5}

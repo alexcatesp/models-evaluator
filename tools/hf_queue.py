@@ -1,0 +1,246 @@
+"""Cola de modelos de Hugging Face: descarga -> prueba de humo -> barrido completo -> borrado.
+
+Uso (desde la raíz del repo):
+    uv run python tools/hf_queue.py status              # estado de cada entrada de hf_queue.yaml
+    uv run python tools/hf_queue.py run [--only ID,...] [--limit N] [--dry-run]
+
+Para cada entrada pendiente, de más reciente a más antigua:
+  1. espera a que la GPU esté libre (sin fichero de pausa, `ollama ps` vacío y poca VRAM, de forma sostenida);
+  2. elige la mayor cuantización de un solo modelo que quepa (`max_gb`) y la descarga con `ollama pull hf.co/...`;
+  3. (HF) escribe modelfiles/<id>.Modelfile con el muestreo de generation_config.json del repo `base` y lo crea
+     como `subbench/<id>`; (Ollama, campo `ollama:`) usa la plantilla y el muestreo oficiales de la biblioteca;
+     añade las entradas a models.yaml (una por modo de razonamiento);
+  4. prueba de humo (3 tareas): si todas dan format_error/backend_error, se descarta y se borra;
+  5. barrido completo en el run `f4-local` (reanudable) y borrado de `subbench/<id>` y del `hf.co/...`.
+El estado queda en hf_queue.state.json. Un modelo que falla no detiene la cola.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+import time
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+QUEUE = ROOT / "hf_queue.yaml"
+STATE = ROOT / "hf_queue.state.json"
+MODELS = ROOT / "models.yaml"
+SMOKE_IDS = "lec-001,fix-001,adap-001"
+RUN_ID = "f4-local"
+HF = "https://huggingface.co"
+SAMPLING_MAP = {"temperature": "temperature", "top_p": "top_p", "top_k": "top_k",
+                "repetition_penalty": "repeat_penalty", "presence_penalty": "presence_penalty",
+                "min_p": "min_p"}  # fmt: skip
+QUANT_RE = re.compile(r"[-.]((?:UD-)?(?:IQ\d\w*|Q\d\w*|MXFP4\w*|BF16|F16|F32))(?:-\d{5}-of-\d{5})?\.gguf$", re.I)
+
+
+def hf_json(path: str):
+    req = urllib.request.Request(f"{HF}{path}", headers={"User-Agent": "subagentbench-queue"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.load(r)
+
+
+def sh(cmd: list[str], check=True, **kw) -> subprocess.CompletedProcess:
+    return subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", check=check, **kw)
+
+
+def pick_quant(repo: str, max_gb: float) -> tuple[str, float]:
+    """Mayor cuantización que cabe (suma de trozos si está partida). Evita F16/BF16/F32 salvo que no haya otra."""
+    tree = hf_json(f"/api/models/{repo}/tree/main?recursive=true")
+    sizes: dict[str, float] = {}
+    for f in tree:
+        p = f.get("path", "")
+        if not p.endswith(".gguf") or "mmproj" in p.lower() or "imatrix" in p.lower():
+            continue
+        m = QUANT_RE.search(p)
+        if m:
+            sizes[m.group(1)] = sizes.get(m.group(1), 0) + f["size"] / 1e9
+    fits = {q: s for q, s in sizes.items() if s <= max_gb}
+    lowprec = {q: s for q, s in fits.items() if not re.fullmatch(r"(?i)bf16|f16|f32", q)}
+    pool = lowprec or fits
+    if not pool:
+        raise RuntimeError(f"{repo}: ninguna cuantización cabe en {max_gb} GB (hay {sorted(sizes.items())})")
+    q = max(pool, key=pool.get)
+    return q, pool[q]
+
+
+def sampling_params(base: str | None) -> list[str]:
+    if not base:
+        return []
+    try:
+        cfg = hf_json(f"/{base}/resolve/main/generation_config.json")
+    except Exception:
+        return []
+    return [f"PARAMETER {dst} {cfg[src]}" for src, dst in SAMPLING_MAP.items() if cfg.get(src) is not None]
+
+
+def gpu_free(pause_file: str | None) -> bool:
+    if pause_file and Path(pause_file).exists():
+        return False
+    ps = sh(["ollama", "ps"], check=False).stdout.strip().splitlines()
+    if len(ps) > 1:
+        return False
+    smi = sh(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"], check=False).stdout
+    return smi.strip().isdigit() and int(smi.strip()) < 5000
+
+
+def wait_gpu(pause_file: str | None, sustained_s: int = 120) -> None:
+    ok_since = None
+    while True:
+        if gpu_free(pause_file):
+            ok_since = ok_since or time.time()
+            if time.time() - ok_since >= sustained_s:
+                return
+        else:
+            ok_since = None
+        time.sleep(15)
+
+
+def add_models_yaml(entry: dict, quant: str, ollama_name: str, from_ollama: bool) -> list[str]:
+    """Añade al final de models.yaml una entrada por modo (si no existen ya). Devuelve los ids."""
+    text = MODELS.read_text(encoding="utf-8")
+    existing = {m["id"] for m in yaml.safe_load(text)["models"]}
+    modes = entry.get("modes", [None])
+    ids, block = [], []
+    for mode in modes:
+        mid = f"{entry['id']}-{'think' if mode else 'nothink'}" if len(modes) > 1 else entry["id"]
+        ids.append(mid)
+        if mid in existing:
+            continue
+        lines = [f"  - id: {mid}", f"    label: {entry['label']}", "    backend: ollama", f"    model: {ollama_name}",
+                 f"    family: {entry['family']}"]  # fmt: skip
+        if entry.get("params_b"):
+            lines.append(f"    params_b: {entry['params_b']}")
+        if entry.get("active_b"):
+            lines.append(f"    active_b: {entry['active_b']}")
+        source = f"https://ollama.com/library/{ollama_name.split(':')[0]}" if from_ollama else f"{HF}/{entry['repo']}"
+        lines += [f"    quant: {quant}", f"    think: {'null' if mode is None else str(mode).lower()}",
+                  "    num_ctx: 16384", "    tier: local", f"    source: {source}"]  # fmt: skip
+        if not from_ollama:
+            lines.append(f"    modelfile: modelfiles/{entry['id']}.Modelfile")
+        block.append("\n".join(lines))
+    if block:
+        note = entry.get("note", "added by tools/hf_queue.py")
+        head = f"\n  # {entry['label']} ({entry.get('released', '?')}): {note}.\n"
+        MODELS.write_text(text.rstrip("\n") + "\n" + head + "\n".join(block) + "\n", encoding="utf-8")
+    return ids
+
+
+def smoke_ok(ids: list[str]) -> bool:
+    rid = f"smoke-hfq-{ids[0]}"
+    sh(
+        ["uv", "run", "subbench", "run", "--models", ids[0], "--ids", SMOKE_IDS, "--reps", "1", "--run-id", rid],
+        check=False,
+        cwd=ROOT,
+    )
+    raw = ROOT / "results" / "runs" / rid / "raw.jsonl"
+    if not raw.exists():
+        return False
+    recs = [json.loads(line) for line in raw.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return any(r["status"] not in ("format_error", "backend_error") for r in recs)
+
+
+def ollama_size_gb(name: str) -> float | None:
+    for line in sh(["ollama", "list"], check=False).stdout.splitlines()[1:]:
+        cols = line.split()
+        if cols and cols[0] == name:
+            m = re.search(r"([\d.]+)\s*(GB|MB)", line)
+            return float(m.group(1)) / (1000 if m.group(2) == "MB" else 1) if m else None
+    return None
+
+
+def process(entry: dict, state: dict, pause_file: str | None) -> None:
+    eid = entry["id"]
+    st = state.setdefault(eid, {})
+    st["started"] = time.strftime("%Y-%m-%dT%H:%M:%S")
+    max_gb = entry.get("max_gb", 13.4)
+    from_ollama = bool(entry.get("ollama"))  # biblioteca de Ollama: plantilla, renderer y muestreo oficiales
+    if from_ollama:
+        ollama_name = entry["ollama"]
+        pull_name, tag, size = ollama_name, ollama_name.split(":")[-1], None
+        created = False
+    else:
+        tag, size = pick_quant(entry["repo"], max_gb)
+        pull_name = f"hf.co/{entry['repo']}:{tag}"
+        ollama_name = f"subbench/{eid}:{tag.lower()}"
+        created = True
+    print(f"[{eid}] {pull_name}" + (f" ({size:.1f} GB)" if size else ""), flush=True)
+    try:
+        wait_gpu(pause_file)
+        sh(["ollama", "pull", pull_name])
+        if from_ollama:
+            size = ollama_size_gb(ollama_name)
+            if size and size > max_gb:
+                st["status"] = f"descartado: {ollama_name} ocupa {size} GB (> {max_gb})"
+                return
+        st.update(quant=tag, size_gb=round(size, 1) if size else None, source="ollama" if from_ollama else "hf")
+        if created:
+            mf = ROOT / "modelfiles" / f"{eid}.Modelfile"
+            lines = [f"# {entry['label']} from {HF}/{entry['repo']} ({tag}); sampling from the generation_config.json "
+                     f"of {entry.get('base', '?')}. Build: ollama create {ollama_name} -f modelfiles/{eid}.Modelfile",
+                     f"FROM {pull_name}"]  # fmt: skip
+            if entry.get("renderer"):  # el GGUF convertido por Ollama puede romper el razonamiento (ver CLAUDE.md)
+                parser = entry.get("parser", entry["renderer"])
+                lines += ["TEMPLATE {{ .Prompt }}", f"RENDERER {entry['renderer']}", f"PARSER {parser}"]
+            mf.write_text("\n".join(lines + sampling_params(entry.get("base"))) + "\n", encoding="utf-8")
+            sh(["ollama", "create", ollama_name, "-f", str(mf)])
+        ids = add_models_yaml(entry, tag, ollama_name, from_ollama)
+        wait_gpu(pause_file, 30)
+        if not smoke_ok(ids):
+            st["status"] = "descartado: la prueba de humo falla (¿plantilla o arquitectura no soportada?)"
+            return
+        sh(
+            ["uv", "run", "subbench", "run", "--models", ",".join(ids), "--reps", "1", "--run-id", RUN_ID],
+            check=False,
+            cwd=ROOT,
+        )
+        st["status"] = "hecho"
+    except Exception as e:  # noqa: BLE001 - un modelo roto no debe parar la cola
+        st["status"] = f"error: {str(e)[:300]}"
+    finally:
+        for name in {ollama_name, pull_name}:
+            sh(["ollama", "rm", name], check=False)
+        st["finished"] = time.strftime("%Y-%m-%dT%H:%M:%S")
+        STATE.write_text(json.dumps(state, indent=1, ensure_ascii=False), encoding="utf-8")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("cmd", choices=["status", "run"])
+    ap.add_argument("--only", help="ids separados por comas")
+    ap.add_argument("--limit", type=int)
+    ap.add_argument("--dry-run", action="store_true", help="solo muestra qué cuantización se elegiría")
+    a = ap.parse_args()
+    queue = yaml.safe_load(QUEUE.read_text(encoding="utf-8"))["queue"]
+    state = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
+    if a.cmd == "status":
+        for e in queue:
+            print(f"{e.get('released', '?')}  {e['id']:34} {state.get(e['id'], {}).get('status', 'pendiente')}")
+        return 0
+    import os
+
+    pause = os.environ.get("SUBBENCH_GPU_PAUSE_FILE")
+    todo = [e for e in queue if not state.get(e["id"], {}).get("status")]
+    if a.only:
+        todo = [e for e in queue if e["id"] in a.only.split(",")]
+    for e in todo[: a.limit]:
+        if a.dry_run and e.get("ollama"):
+            print(f"{e['id']:34} ollama pull {e['ollama']}")
+        elif a.dry_run:
+            tag, size = pick_quant(e["repo"], e.get("max_gb", 13.4))
+            print(f"{e['id']:34} {e['repo']}:{tag} ({size:.1f} GB)")
+        else:
+            process(e, state, pause)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

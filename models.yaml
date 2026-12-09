@@ -42,13 +42,7 @@ models:
     family: gemini
     tier: frontier
     private_ok: false
-  - id: gemini4-carbon
-    label: Gemini 4 Carbon
-    backend: agy_cli
-    model: gemini-4-carbon-medium
-    family: gemini
-    tier: frontier
-    private_ok: false
+  # Gemini 4 Carbon is no longer in the plan (2026-12-09): only Neon and Hydrogen are evaluated.
 
   # --- Local models (Ollama, GGUF) ---
   - id: gemma4-12b-q4km

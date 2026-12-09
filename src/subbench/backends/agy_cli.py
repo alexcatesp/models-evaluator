@@ -1,4 +1,4 @@
-"""Gemini 4 (Neon, Hydrogen, Carbon) as a *pure LLM* through Antigravity's CLI (`agy`), using the user's plan.
+"""Gemini 4 (Neon, Hydrogen) as a *pure LLM* through Antigravity's CLI (`agy`), using the user's plan.
 
 `agy` is a full agent. We turn it into a pure LLM with a custom agent written for each call in an empty temporary
 project (`.agents/agents/subbench.md`): `excludeDefaultComponents: true` removes the default prompt sections and
