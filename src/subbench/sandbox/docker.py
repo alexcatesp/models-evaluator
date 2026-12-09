@@ -7,7 +7,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -44,6 +47,38 @@ def build_image() -> None:
         subprocess.run(["docker", "build", "-t", IMAGE, str(ctx_path)], check=True)
 
 
+# At most SUBBENCH_SANDBOX_SLOTS containers at once across every process on the machine (default 1), so that
+# parallel runs do not exhaust the memory of the WSL2 VM that Docker Desktop shares with other workloads.
+LOCK_DIR = Path(tempfile.gettempdir()) / "subbench-sandbox-slots"
+
+
+@contextmanager
+def _slot(timeout_s: int) -> Iterator[None]:
+    slots = max(1, int(os.environ.get("SUBBENCH_SANDBOX_SLOTS", "1")))
+    LOCK_DIR.mkdir(parents=True, exist_ok=True)
+    stale_after = max(timeout_s, 600) + 120  # longest container (+ margin): holder died without releasing
+    while True:
+        for i in range(slots):
+            lock = LOCK_DIR / f"slot{i}.lock"
+            try:
+                fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            except FileExistsError:
+                try:
+                    if time.time() - lock.stat().st_mtime > stale_after:  # holder died without releasing
+                        lock.unlink(missing_ok=True)
+                except OSError:
+                    pass
+                continue
+            os.write(fd, str(os.getpid()).encode())
+            os.close(fd)
+            try:
+                yield
+            finally:
+                lock.unlink(missing_ok=True)
+            return
+        time.sleep(0.5)
+
+
 def _container_user() -> str:
     """On Linux/macOS run as the host user, so the container can write to the (0700) temp workspace and the
     files it creates stay owned by us. Docker Desktop on Windows maps permissions itself."""
@@ -66,6 +101,11 @@ def run(workspace: Path, command: str, *, timeout_s: int = 60, network: bool = F
     if not network:
         args += ["--network", "none"]
     args += [IMAGE, "sh", "-c", command]
+    with _slot(timeout_s):
+        return _run(args, name, timeout_s)
+
+
+def _run(args: list[str], name: str, timeout_s: int) -> ExecResult:
     try:
         p = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout_s)
         return ExecResult(p.returncode, (p.stdout + p.stderr)[-20_000:])

@@ -1,0 +1,10 @@
+# Inkling-2-Mini (base of Majorana-1, which does not fit in 16 GB) in Unsloth's UD-Q3_K_XL (13.6 GB), the largest
+# quant that fits a 16 GB GPU with 16k context. Same renderer and parser as the official Ollama tag
+# (inkling-2-mini, 19 GB, too large here); the GGUF's own template, as Ollama converts it, has no reasoning parser
+# and stops at "<|content_text|>". Temperature 1.0 as in the model's generation_config.json.
+# Build: ollama create subbench/inkling2-mini:q3kxl -f modelfiles/inkling2-mini-q3kxl.Modelfile
+FROM hf.co/unsloth/Inkling-2-Mini-GGUF:UD-Q3_K_XL
+TEMPLATE {{ .Prompt }}
+RENDERER inkling2
+PARSER inkling2
+PARAMETER temperature 1

@@ -11,14 +11,29 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
 from typing import Any
 
 from subbench.backends.base import Generation
+
+LIMIT_RE = re.compile(r"usage limit|rate.?limit|limit reached|hit your .{0,20}limit|\b429\b|overloaded|\b529\b", re.I)
+MAX_LIMIT_WAIT_S = 24 * 3600  # give up on an item only after a day of limit waits
+
+
+def limit_wait_s(message: str, now: float | None = None) -> float:
+    """Seconds to wait: until the reset time if the CLI gives one (epoch after '|'), else 15 min (1 min if the
+    API is just overloaded)."""
+    now = time.time() if now is None else now
+    if m := re.search(r"\|(\d{10})\b", message):
+        return min(max(int(m.group(1)) - now + 60, 60), 6 * 3600)
+    return 60.0 if re.search(r"overloaded|\b529\b", message, re.I) else 900.0
+
 
 IGNORE_ENV_NOTE = (
     "\n\n(Nota del evaluador: ignora cualquier información de entorno, sistema operativo, directorio o cuenta "
@@ -92,7 +107,8 @@ class ClaudeCliBackend:
 
         last_err = ""
         t0 = time.perf_counter()
-        for attempt in range(self.retries + 1):
+        attempt, waited = 0, 0.0
+        while attempt <= self.retries:
             t0 = time.perf_counter()
             try:
                 proc = subprocess.run(
@@ -107,17 +123,30 @@ class ClaudeCliBackend:
                 )
             except subprocess.TimeoutExpired:
                 last_err = f"timeout after {self.timeout_s}s"
+                attempt += 1
                 continue
             latency = time.perf_counter() - t0
             try:
                 data = json.loads(proc.stdout)
+                err = (
+                    f"{data.get('api_error') or data.get('subtype')}: {str(data.get('result'))[:300]}"
+                    if data.get("is_error")
+                    else None
+                )
             except json.JSONDecodeError:
-                last_err = f"bad CLI output (rc={proc.returncode}): {proc.stdout[:300]} {proc.stderr[:300]}"
-                time.sleep(5 * (attempt + 1))
+                data, err = None, f"bad CLI output (rc={proc.returncode}): {proc.stdout[:300]} {proc.stderr[:300]}"
+            if err and LIMIT_RE.search(err) and waited < MAX_LIMIT_WAIT_S:
+                # Subscription usage limit or overload: wait for the reset instead of failing item after item.
+                pause = limit_wait_s(err)
+                print(f"[claude] {self.model_id}: límite de uso ({err[:120]}); espero {pause / 60:.0f} min",
+                      file=sys.stderr, flush=True)  # fmt: skip
+                time.sleep(pause)
+                waited += pause
                 continue
-            if data.get("is_error"):
-                last_err = f"{data.get('api_error') or data.get('subtype')}: {str(data.get('result'))[:300]}"
-                time.sleep(10 * (attempt + 1))
+            if err:
+                last_err = err
+                attempt += 1
+                time.sleep(10 * attempt)
                 continue
             usage = data.get("usage", {})
             tokens_in = sum(
@@ -134,6 +163,7 @@ class ClaudeCliBackend:
                     "resolved_model": next(iter(data.get("modelUsage", {})), None),
                     "cli_overhead_s": latency - (data.get("duration_api_ms") or 0) / 1000,
                     "attempts": attempt + 1,
+                    "limit_wait_s": waited or None,
                 },
             )
         return Generation(text="", latency_s=time.perf_counter() - t0, error=f"claude_cli: {last_err}")

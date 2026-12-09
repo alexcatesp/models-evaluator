@@ -112,3 +112,32 @@ models:
     tier: local
     source: https://huggingface.co/mradermacher/DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic-GGUF
     modelfile: modelfiles/dsv4pro-qwen3.5-4b-heretic.Modelfile
+
+  # Inkling-2-Mini (Thinking Machines; 26.4B MoE, 5.4B effective active with its 3 looped passes). Requested as
+  # Majorana-1 (SyzygyResearch, its 1.7-bit quant), which needs ~28 GB once decoded for vLLM: its base in GGUF
+  # instead, Unsloth's UD-Q3_K_XL, the largest quant that fits 16 GB with 16k context. Reasoning cannot be fully
+  # turned off (model card): think=false is its minimum effort, think=true its default (high).
+  - id: inkling2-mini-q3kxl
+    backend: ollama
+    model: subbench/inkling2-mini:q3kxl
+    family: inkling
+    params_b: 26.4
+    active_b: 5.4
+    quant: UD-Q3_K_XL
+    think: false
+    num_ctx: 16384
+    tier: local
+    source: https://huggingface.co/unsloth/Inkling-2-Mini-GGUF
+    modelfile: modelfiles/inkling2-mini-q3kxl.Modelfile
+  - id: inkling2-mini-q3kxl-think
+    backend: ollama
+    model: subbench/inkling2-mini:q3kxl
+    family: inkling
+    params_b: 26.4
+    active_b: 5.4
+    quant: UD-Q3_K_XL
+    think: true
+    num_ctx: 16384
+    tier: local
+    source: https://huggingface.co/unsloth/Inkling-2-Mini-GGUF
+    modelfile: modelfiles/inkling2-mini-q3kxl.Modelfile

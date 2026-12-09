@@ -2,13 +2,40 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
 import time
+from pathlib import Path
 from typing import Any
 
 import httpx
 
 from subbench.backends.base import Generation
 from subbench.metrics.gpu import GpuSampler
+
+
+class GpuPaused(Exception):  # noqa: N818
+    """The GPU has been handed over to another workload (see `gpu_paused`): abort, unload, wait, retry."""
+
+
+def gpu_paused() -> bool:
+    """SUBBENCH_GPU_PAUSE_FILE names a file; while it exists, no local model may be loaded or used. It is how a
+    run shares the GPU with other workloads on the same machine (create it to pause, delete it to resume)."""
+    f = os.environ.get("SUBBENCH_GPU_PAUSE_FILE")
+    return bool(f) and Path(f).exists()
+
+
+def gpu_snapshot() -> dict[str, float] | None:
+    try:
+        out = subprocess.run(
+            ["nvidia-smi", "--query-gpu=memory.used,utilization.gpu", "--format=csv,noheader,nounits", "-i", "0"],
+            capture_output=True, text=True, timeout=10,
+        ).stdout.strip()  # fmt: skip
+        mem, util = (float(x) for x in out.split(","))
+        return {"vram_mb": mem, "util_pct": util}
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
 
 SAMPLING_KEYS = {"temperature", "top_k", "top_p", "min_p", "repeat_penalty", "presence_penalty"}
 
@@ -38,6 +65,9 @@ class OllamaBackend:
         self.options = dict(options or {})
         self.timeout_s = timeout_s
         self._vendor: dict[str, Any] | None = None
+        # GPU use by others (other processes) just before this model was loaded: speed, VRAM and energy measured
+        # while another workload shares the GPU are flagged (`gpu_shared`) and not compared with exclusive ones.
+        self.gpu_context: dict[str, Any] = {}
 
     _warm_ctx: int | None = None
 
@@ -73,13 +103,21 @@ class OllamaBackend:
             httpx.post(f"{self.host}/api/generate", json={"model": name, "keep_alive": 0}, timeout=120)
         return others
 
+    def unload(self) -> None:
+        httpx.post(f"{self.host}/api/generate", json={"model": self.model_id, "keep_alive": 0}, timeout=120)
+        self._warm_ctx = None
+
     def warmup(self, num_ctx: int | None = None) -> None:
         """Load the model with the given context size so load time is not measured. Ollama reloads the model
         when num_ctx changes, so we re-warm only on a change."""
         ctx = num_ctx or self.num_ctx
+        if gpu_paused():
+            raise GpuPaused
         if self._warm_ctx == ctx:
             return
         self.unload_others()
+        snap = gpu_snapshot() or {}
+        self.gpu_context = {"others_vram_mb": snap.get("vram_mb"), "others_util_pct": snap.get("util_pct")}
         body = {
             "model": self.model_id,
             "messages": [{"role": "user", "content": "ok"}],
@@ -111,6 +149,8 @@ class OllamaBackend:
         num_ctx: int | None = None,
         tools: list[dict[str, Any]] | None = None,
     ) -> Generation:
+        if gpu_paused():
+            raise GpuPaused
         body: dict[str, Any] = {
             "model": self.model_id,
             "messages": [{"role": "system", "content": system}, *messages],
@@ -160,5 +200,6 @@ class OllamaBackend:
                 "vram_baseline_mb": gpu.vram_baseline_mb,
                 "done_reason": data.get("done_reason"),
                 "tool_calls": msg.get("tool_calls") or [],
+                **self.gpu_context,
             },
         )
