@@ -40,6 +40,10 @@ extend-exclude = ["fixtures", "private"]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 ignore = ["SIM108"]
 
+[tool.ruff.lint.per-file-ignores]
+# Task generators carry long literal data (canary line, reproduction commands).
+"tools/gen/*" = ["E501"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [

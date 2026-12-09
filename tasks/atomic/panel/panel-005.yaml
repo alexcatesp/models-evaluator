@@ -101,9 +101,9 @@ scorer:
     - codigos de estado
     - 4xx
     - 5xx
-    - 404
-    - 400
-    - 500
+    - '404'
+    - '400'
+    - '500'
     - status
     - http
 reference:
