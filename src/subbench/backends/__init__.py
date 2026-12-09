@@ -7,6 +7,7 @@ from typing import Any
 import yaml
 
 from subbench import MODELS_FILE
+from subbench.backends.agy_cli import AgyCliBackend
 from subbench.backends.base import Backend, Generation
 from subbench.backends.claude_cli import ClaudeCliBackend
 from subbench.backends.ollama import OllamaBackend
@@ -30,4 +31,6 @@ def make_backend(entry: dict[str, Any]) -> Backend:
         )
     if kind == "claude_cli":
         return ClaudeCliBackend(entry["model"])
+    if kind == "agy_cli":
+        return AgyCliBackend(entry["model"])
     raise ValueError(f"unknown backend {kind!r} for model {entry['id']}")

@@ -133,7 +133,10 @@ def judge_run(
 
     cats = categories or judged_categories()
     tasks = {t.id: t for t in load_tasks(include_control=False)}
-    backend = make_backend(load_catalog()[judge_id])
+    entry = load_catalog()[judge_id]
+    if entry.get("private_ok") is False:
+        raise ValueError(f"{judge_id} may train on what it receives: it cannot be a judge")
+    backend = make_backend(entry)
     rows, errors = [], 0
     pending = [
         r

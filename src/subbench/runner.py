@@ -142,6 +142,8 @@ def run(
             h = harness or task.harness
             if not applies(h, task, backend):
                 continue
+            if task.split == "control" and entry.get("private_ok") is False:
+                continue  # providers that may train on what they receive never see the private control set
             for lang in langs or task.langs:
                 if lang not in task.prompt:
                     continue
