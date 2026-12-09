@@ -78,19 +78,16 @@ def _unit_stats(rs: list[dict]) -> dict[str, Any]:
 
 
 def indices(by_family: dict[str, float]) -> dict[str, float | None]:
-    """General index (equal weight per main family), "mi mezcla real" index (weighted by real use) and the
-    separate utilities index. Only families present in the run count, so partial runs stay comparable
-    per family but not in the index: `families_covered` says how many entered."""
+    """General index (equal weight per main family) and the separate utilities index. Only families present in
+    the run count, so partial runs stay comparable per family but not in the index: `families_covered` says how
+    many entered."""
     from subbench.taxonomy import families
 
     fams = families()
     main = {f: v for f, v in by_family.items() if fams.get(f, {}).get("index") == "main"}
-    weights = {f: fams[f]["real_share"] for f in main}
-    wsum = sum(weights.values())
     util = [v for f, v in by_family.items() if fams.get(f, {}).get("index") == "utilities"]
     return {
         "index": mean(main.values()) if main else None,
-        "index_mix": sum(main[f] * w for f, w in weights.items()) / wsum if wsum else None,
         "index_utilities": mean(util) if util else None,
         "families_covered": len(main),
     }

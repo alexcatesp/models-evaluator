@@ -271,12 +271,11 @@ def test_every_public_task_carries_the_canary():
         assert CANARY in t.source_path.read_text(encoding="utf-8"), t.id
 
 
-def test_indices_equal_mix_and_utilities():
+def test_indices_and_utilities():
     from subbench.aggregate import indices
 
     out = indices({"panel": 0.5, "corregir": 1.0, "utilidades": 0.9, "desconocida": 0.0})
     assert out["index"] == pytest.approx(0.75)
-    assert out["index_mix"] == pytest.approx((0.5 * 30 + 1.0 * 9) / 39)
     assert out["index_utilities"] == 0.9 and out["families_covered"] == 2
 
 
