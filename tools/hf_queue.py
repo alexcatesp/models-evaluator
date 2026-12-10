@@ -1,4 +1,4 @@
-"""Cola de modelos de Hugging Face: descarga -> prueba de humo -> barrido completo -> borrado.
+"""Cola de modelos de Hugging Face: descarga -> prueba de humo -> barrido completo -> (archivo) -> borrado.
 
 Uso (desde la raíz del repo):
     uv run python tools/hf_queue.py status              # estado de cada entrada de hf_queue.yaml
@@ -13,13 +13,21 @@ Para cada entrada pendiente, de más reciente a más antigua:
   4. prueba de humo (3 tareas): si todas dan format_error/backend_error, se descarta y se borra;
   5. barrido completo en el run `f4-local` (reanudable) y borrado de `subbench/<id>` y del `hf.co/...`.
 El estado queda en hf_queue.state.json. Un modelo que falla no detiene la cola.
+
+Archivo (opcional): si hay carpeta (`SUBBENCH_ARCHIVE_DIR` o el fichero local `.subbench-archive` con la ruta), los
+modelos que aprueban al menos tanto como REFERENCE en las tareas que ambos han hecho se copian allí antes de
+borrarlos, con la estructura de Ollama (`manifests*/`, `blobs/`): se restauran copiando la carpeta en OLLAMA_MODELS.
+Si la copia falla, el modelo no se borra.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -35,6 +43,8 @@ STATE = ROOT / "hf_queue.state.json"
 MODELS = ROOT / "models.yaml"
 SMOKE_IDS = "lec-001,fix-001,adap-001"
 RUN_ID = "f4-local"
+REFERENCE = "gemma4-12b-q4km"  # the bar to be worth archiving
+MIN_SHARED = 100
 HF = "https://huggingface.co"
 SAMPLING_MAP = {"temperature": "temperature", "top_p": "top_p", "top_k": "top_k",
                 "repetition_penalty": "repeat_penalty", "presence_penalty": "presence_penalty",
@@ -159,10 +169,92 @@ def ollama_size_gb(name: str) -> float | None:
     return None
 
 
+def archive_dir() -> Path | None:
+    cfg = ROOT / ".subbench-archive"
+    value = os.environ.get("SUBBENCH_ARCHIVE_DIR") or (cfg.read_text(encoding="utf-8").strip() if cfg.exists() else "")
+    return Path(value) if value else None
+
+
+def pass_rates(ids: list[str], raw: Path) -> dict[str, tuple[float, float]]:
+    """For each id with enough shared items: (its pass rate, the reference's) on the items both have done."""
+    done: dict[str, dict] = {}
+    if raw.exists():
+        for line in raw.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                r = json.loads(line)
+                done.setdefault(r["model_id"], {})[(r["task_id"], r["lang"], r["harness"])] = bool(r["passed"])
+    ref, out = done.get(REFERENCE, {}), {}
+    for mid in ids:
+        shared = ref.keys() & done.get(mid, {}).keys()
+        if len(shared) >= MIN_SHARED:
+            out[mid] = (sum(done[mid][k] for k in shared) / len(shared), sum(ref[k] for k in shared) / len(shared))
+    return out
+
+
+def archive(names: list[str], dest: Path, store: Path) -> int:
+    """Copies the manifests of `names` and their blobs from the Ollama store, checking each blob's SHA-256.
+    Returns the number of blobs. Raises if nothing is found or a copy does not match."""
+    wanted = []
+    for name in names:
+        repo, _, tag = name.partition(":")
+        parts = repo.split("/")
+        wanted.append(
+            "/".join(["library", *parts] if len(parts) == 1 else parts).lower() + f"/{tag or 'latest'}".lower()
+        )
+    digests: set[str] = set()
+    for tree in store.glob("manifests*"):
+        for mf in tree.rglob("*"):
+            rel = mf.relative_to(tree).as_posix().lower()
+            if mf.is_file() and any(rel == w or rel.endswith("/" + w) for w in wanted):
+                digests.update(re.findall(r"sha256:([0-9a-f]{64})", mf.read_text(encoding="utf-8")))
+                target = dest / mf.relative_to(store)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(mf, target)
+    blobs = [b for d in sorted(digests) if (b := store / "blobs" / f"sha256-{d}").is_file()]
+    if not blobs:
+        raise RuntimeError(f"no se encuentran los bloques de {names} en {store}")
+    (dest / "blobs").mkdir(parents=True, exist_ok=True)
+    for blob in blobs:
+        target = dest / "blobs" / blob.name
+        shutil.copyfile(blob, target)
+        h = hashlib.sha256()
+        with target.open("rb") as f:
+            while chunk := f.read(16 << 20):
+                h.update(chunk)
+        if h.hexdigest() != blob.name.removeprefix("sha256-"):
+            raise RuntimeError(f"copia dañada: {target}")
+    return len(blobs)
+
+
+def archive_if_good(entry: dict, ids: list[str], names: list[str], st: dict) -> None:
+    root = archive_dir()
+    if root is None:
+        return
+    rates = pass_rates(ids, ROOT / "results" / "runs" / RUN_ID / "raw.jsonl")
+    good = {m: r for m, r in rates.items() if r[0] >= r[1]}
+    if not good:
+        st["archived"] = False
+        return
+    dest = root / entry["id"]
+    store = Path(os.environ.get("OLLAMA_MODELS") or Path.home() / ".ollama" / "models")
+    archive(names, dest, store)
+    mf = ROOT / "modelfiles" / f"{entry['id']}.Modelfile"
+    if mf.exists():
+        shutil.copyfile(mf, dest / mf.name)
+    scores = ", ".join(f"{m}: aprueba {r[0]:.0%} ({REFERENCE}: {r[1]:.0%})" for m, r in good.items())
+    (dest / "ORIGEN.txt").write_text(
+        f"{entry['label']}\n{names}\n{HF}/{entry['repo']}\narchivado {time.strftime('%Y-%m-%d')}\n{scores}\n"
+        "Restaurar: copiar manifests*/ y blobs/ dentro de OLLAMA_MODELS.\n",
+        encoding="utf-8",
+    )
+    st["archived"] = str(dest.name)
+
+
 def process(entry: dict, state: dict, pause_file: str | None) -> None:
     eid = entry["id"]
     st = state.setdefault(eid, {})
     st["started"] = time.strftime("%Y-%m-%dT%H:%M:%S")
+    keep = False
     max_gb = entry.get("max_gb", 13.4)
     from_ollama = bool(entry.get("ollama"))  # biblioteca de Ollama: plantilla, renderer y muestreo oficiales
     if from_ollama:
@@ -205,10 +297,15 @@ def process(entry: dict, state: dict, pause_file: str | None) -> None:
             cwd=ROOT,
         )
         st["status"] = "hecho"
+        try:
+            archive_if_good(entry, ids, sorted({ollama_name, pull_name}), st)
+        except Exception as e:  # noqa: BLE001 - keep the model installed so it can be archived by hand
+            keep = True
+            st["archived"] = f"error: {str(e)[:300]}; el modelo sigue instalado"
     except Exception as e:  # noqa: BLE001 - un modelo roto no debe parar la cola
         st["status"] = f"error: {str(e)[:300]}"
     finally:
-        for name in {ollama_name, pull_name}:
+        for name in set() if keep else {ollama_name, pull_name}:
             sh(["ollama", "rm", name], check=False)
         st["finished"] = time.strftime("%Y-%m-%dT%H:%M:%S")
         STATE.write_text(json.dumps(state, indent=1, ensure_ascii=False), encoding="utf-8")
@@ -227,8 +324,6 @@ def main() -> int:
         for e in queue:
             print(f"{e.get('released', '?')}  {e['id']:34} {state.get(e['id'], {}).get('status', 'pendiente')}")
         return 0
-    import os
-
     pause = os.environ.get("SUBBENCH_GPU_PAUSE_FILE")
     todo = [e for e in queue if not state.get(e["id"], {}).get("status")]
     if a.only:
