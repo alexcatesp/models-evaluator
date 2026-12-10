@@ -97,7 +97,8 @@ uv run subbench build-site            # site/data/ a partir de results/runs/f4-*
 - `results/runs/<run_id>/{raw.jsonl.gz,run.json,summary.json}` (se versionan); `raw.jsonl` y `results/cache/`
   no se versionan. `private/{tasks,fixtures}`: conjunto de control (fuera de git).
 - `hf_queue.yaml` + `tools/hf_queue.py` (2026-12-09): cola de modelos de HF/Ollama, de más reciente a más antiguo y
-  que quepan en 16 GB (GGUF <= 13.4 GB). Por modelo: espera GPU libre, descarga (`ollama:` = biblioteca de Ollama,
+  que quepan en 16 GB (GGUF <= 13.4 GB). Antes de empezar y tras cada modelo descarga de la GPU los del catálogo (un barrido
+  terminado deja el último cargado y la espera no acabaría). Por modelo: espera GPU libre, descarga (`ollama:` = biblioteca de Ollama,
   si encaja; si no, GGUF de HF con la mayor cuantización que quepa y Modelfile con el muestreo de su
   generation_config.json), prueba de humo, barrido en el run `f4-local` y borrado. Estado en
   `hf_queue.state.json`. Antes de borrar, los modelos que aprueban al menos tanto como `gemma4-12b-q4km` se copian

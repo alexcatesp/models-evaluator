@@ -92,6 +92,20 @@ def sampling_params(base: str | None) -> list[str]:
     return [f"PARAMETER {dst} {cfg[src]}" for src, dst in SAMPLING_MAP.items() if cfg.get(src) is not None]
 
 
+def leftovers(ps_output: str, catalogue: set[str]) -> list[str]:
+    """Models of our own catalogue that `ollama ps` still shows as loaded."""
+    loaded = [line.split()[0] for line in ps_output.splitlines()[1:] if line.split()]
+    return [name for name in loaded if name in catalogue]
+
+
+def unload_leftovers() -> None:
+    """A finished sweep leaves its last model resident for ever, and gpu_free() would then wait for ever.
+    Only for use when no sweep of ours is running. Models outside the catalogue are somebody else's."""
+    catalogue = {m["model"] for m in yaml.safe_load(MODELS.read_text(encoding="utf-8"))["models"] if "model" in m}
+    for name in leftovers(sh(["ollama", "ps"], check=False).stdout, catalogue):
+        sh(["ollama", "stop", name], check=False)
+
+
 def gpu_free(pause_file: str | None) -> bool:
     if pause_file and Path(pause_file).exists():
         return False
@@ -305,6 +319,7 @@ def process(entry: dict, state: dict, pause_file: str | None) -> None:
     except Exception as e:  # noqa: BLE001 - un modelo roto no debe parar la cola
         st["status"] = f"error: {str(e)[:300]}"
     finally:
+        unload_leftovers()  # before removing it: `ollama rm` does not free the GPU
         for name in set() if keep else {ollama_name, pull_name}:
             sh(["ollama", "rm", name], check=False)
         st["finished"] = time.strftime("%Y-%m-%dT%H:%M:%S")
@@ -328,6 +343,8 @@ def main() -> int:
     todo = [e for e in queue if not state.get(e["id"], {}).get("status")]
     if a.only:
         todo = [e for e in queue if e["id"] in a.only.split(",")]
+    if not a.dry_run:
+        unload_leftovers()  # the queue is started when no other sweep of ours is running
     for e in todo[: a.limit]:
         if a.dry_run and e.get("ollama"):
             print(f"{e['id']:34} ollama pull {e['ollama']}")

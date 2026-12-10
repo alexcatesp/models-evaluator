@@ -39,3 +39,9 @@ def test_archive_copies_and_verifies(tmp_path):
         hfq.archive(["tiny:q8"], dest, store)
     with pytest.raises(RuntimeError):
         hfq.archive(["missing:q8"], dest, store)
+
+
+def test_leftovers_only_lists_catalogue_models():
+    ps = "\n".join(["NAME  ID  SIZE", "subbench/a:q8  1  5 GB", "somebody-else:7b  2  4 GB"])
+    assert hfq.leftovers(ps, {"subbench/a:q8"}) == ["subbench/a:q8"]
+    assert hfq.leftovers("NAME  ID  SIZE", {"subbench/a:q8"}) == []
