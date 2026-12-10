@@ -102,8 +102,8 @@ uv run subbench build-site            # site/data/ a partir de results/runs/f4-*
   generation_config.json), prueba de humo, barrido en el run `f4-local` y borrado. Estado en
   `hf_queue.state.json`. Los GGUF de arquitectura qwen35 necesitan `renderer: qwen3.5` en la cola. Sin fine-tunes
   comunitarios. Lanzar con `SUBBENCH_GPU_PAUSE_FILE` puesto. Cada familia nueva exige revalidar la paleta de la web.
-- Gemini 4: solo Neon y Hydrogen (Carbon salió del plan el 2026-12-09). Los barridos de Claude y Gemini están en
-  pausa por consumo de la suscripción: solo se barren locales hasta nuevo aviso.
+- Gemini 4: solo Neon y Hydrogen (Carbon salió del plan el 2026-12-09). Los barridos de Claude y Gemini gastan
+  suscripción: los locales se barren sin pedir permiso; Claude o Gemini, solo con autorización expresa para cada tanda.
 - `CONTRIBUTING.md`: cómo aportar resultados de otras GPU, retos y arneses.
 - `site/`: web estática ES/EN (sin build). `src/subbench/site.py` genera `site/data/` y calcula la matriz de
   enrutado (90 % de la nota del Claude de su nivel: Haiku en L1, Sonnet en L2, Opus en L3; el más barato). La paleta de modelos está validada para daltonismo en ambos modos; si
