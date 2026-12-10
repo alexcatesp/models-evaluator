@@ -8,7 +8,8 @@
 # 2026-12-09): se usa cuando encaja en la GPU con una cuantización comparable. `renderer:` = RENDERER/PARSER para GGUF
 # de la arquitectura qwen35 (la plantilla del GGUF rompe el razonamiento).
 # `base` = repo del que se toma generation_config.json (muestreo del fabricante).
-# Descartados por tamaño: Qwen4-35B-A3B (23 GB incluso en IQ2_XXS), Inkling-2-Small (205 GB), Qwen3.8-Flash-Next,
+# Descartados por tamaño: Qwen4-35B-A3B (no se prueba, decidido el 2026-12-10: la versión oficial ocupa 37 GB y la
+# de 13.4 GB, de ISTA-DASLab, necesita aparte una tabla de n-gramas de 22 GB), Inkling-2-Small (205 GB), Qwen3.8-Flash-Next,
 # DeepSeek-V4*, GLM-5*, Mistral-Large-4, Mistral-Small-4 119B, Nemotron-3.5-Bolt 74B.
 queue:
   - {id: nanbeige4.3-3b, label: Nanbeige4.3 3B, released: "2026-12-08", repo: Nanbeige/Nanbeige4.3-3B-GGUF, base: Nanbeige/Nanbeige4.3-3B, family: nanbeige, params_b: 4.2, modes: [false, true], ollama: "nanbeige/Nanbeige4.3-3B:q8_0", note: "added at the user's request; vendor build, Ollama metadata reports Q4_K_M although its size (4.4 GB) is that of Q8_0"}
