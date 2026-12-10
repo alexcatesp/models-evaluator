@@ -1,0 +1,11 @@
+{
+ "funciones": [
+  "login",
+  "pagos",
+  "carrito",
+  "buscador",
+  "envios",
+  "avisos",
+  "favoritos"
+ ]
+}

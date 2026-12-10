@@ -1,0 +1,11 @@
+{
+  "pagos": {
+    "timeout": 12
+  },
+  "envios": {
+    "reintentos": 5
+  },
+  "correo": {
+    "reintentos": 9
+  }
+}

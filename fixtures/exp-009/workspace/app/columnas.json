@@ -1,0 +1,10 @@
+[
+  {
+    "campo": "alta",
+    "tipo": "fecha"
+  },
+  {
+    "campo": "saldo",
+    "tipo": "importe"
+  }
+]

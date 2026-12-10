@@ -1,0 +1,4 @@
+- Los movimientos se aplican por `secuencia` (el fichero está desordenado). Todo empieza en 0.
+- entrada suma; salida resta; recuento fija las existencias al valor indicado.
+- Una salida mayor que las existencias del momento se rechaza entera.
+- En las filas `anula`, `cantidad` es la secuencia de otro movimiento que se ignora por completo, como si no hubiera existido (las filas `anula` no mueven nada).

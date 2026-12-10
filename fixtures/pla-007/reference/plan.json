@@ -1,0 +1,54 @@
+{
+ "asignaciones": [
+  {
+   "tarea": "A",
+   "persona": "Ana",
+   "inicio": 0
+  },
+  {
+   "tarea": "B",
+   "persona": "Beto",
+   "inicio": 2
+  },
+  {
+   "tarea": "C",
+   "persona": "Ana",
+   "inicio": 3
+  },
+  {
+   "tarea": "D",
+   "persona": "Beto",
+   "inicio": 4
+  },
+  {
+   "tarea": "E",
+   "persona": "Beto",
+   "inicio": 7
+  },
+  {
+   "tarea": "G",
+   "persona": "Carla",
+   "inicio": 7
+  },
+  {
+   "tarea": "H",
+   "persona": "Ana",
+   "inicio": 9
+  },
+  {
+   "tarea": "F",
+   "persona": "Ana",
+   "inicio": 12
+  },
+  {
+   "tarea": "I",
+   "persona": "Carla",
+   "inicio": 12
+  },
+  {
+   "tarea": "J",
+   "persona": "Beto",
+   "inicio": 17
+  }
+ ]
+}

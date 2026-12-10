@@ -1,0 +1,6 @@
+{
+  "pagos": {
+    "reintentos": 4,
+    "lote": 10
+  }
+}

@@ -1,4 +1,4 @@
-"""Shared writer for the suite v2 generators (tasks + fixtures, with the canary string)."""
+"""Shared writer for the suite v2 and v3 generators (tasks + fixtures, with the canary string)."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ def write_tree(base: Path, files: dict[str, str]) -> None:
 
 
 def write_task(task: dict) -> None:
-    task = {**task, "origin": task["category"], "suite": "v2"}
+    task = {**task, "origin": task["category"], "suite": task.get("suite", "v2")}
     out = OUT / "tasks" / task["track"] / task["category"] / f"{task['id']}.yaml"
     out.parent.mkdir(parents=True, exist_ok=True)
     text = yaml.dump(task, Dumper=_Dumper, allow_unicode=True, sort_keys=False, width=110)

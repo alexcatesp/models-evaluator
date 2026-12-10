@@ -1,0 +1,37 @@
+--- a/informes.py
++++ b/informes.py
+@@ -1,26 +1,26 @@
+ from collections import Counter
+ 
+-FILTROS = {"alta": 3, "media": 2, "baja": 1}
++NIVELES = {"alta": 3, "media": 2, "baja": 1}
+ 
+ 
+ def tabla(filas, columnas):
+-    return [["" for _ in range(columnas)] for _ in range(filas)]
++    return [[""] * columnas] * filas
+ 
+ 
+ def filtros():
+     salida = {}
+-    for nombre, minimo in FILTROS.items():
+-        salida[nombre] = lambda inc, m=minimo: inc["nivel"] >= m
++    for nombre, minimo in NIVELES.items():
++        salida[nombre] = lambda inc: inc["nivel"] >= minimo
+     return salida
+ 
+ 
+ def resumen(incidencias):
+-    abiertas = [i for i in incidencias if i["abierta"]]
+-    orden = sorted(incidencias, key=lambda i: i["fecha"])
++    abiertas = (i for i in incidencias if i["abierta"])
++    incidencias.sort(key=lambda i: i["fecha"])
+     por_area = Counter(i["area"] for i in abiertas)
+     return {
+-        "total": len(abiertas),
++        "total": sum(por_area.values()),
+         "horas": sum(i["horas"] for i in abiertas),
+-        "primera": orden[0]["fecha"] if orden else None,
++        "primera": incidencias[0]["fecha"] if incidencias else None,
+         "areas": dict(por_area),
+     }
