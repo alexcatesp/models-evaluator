@@ -206,6 +206,7 @@ SCORERS |= {
     "keyfacts": more.score_keyfacts,
     "constraints": more.score_constraints,
     "pptx_struct": more.score_pptx_struct,
+    "correo": more.score_correo,
 }
 
 
