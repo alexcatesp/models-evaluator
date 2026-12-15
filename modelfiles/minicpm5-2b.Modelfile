@@ -1,0 +1,4 @@
+# MiniCPM5 2B from https://huggingface.co/openbmb/MiniCPM5-2B-GGUF (Q8_0); sampling from the generation_config.json of openbmb/MiniCPM5-2B. Build: ollama create subbench/minicpm5-2b:q8_0 -f modelfiles/minicpm5-2b.Modelfile
+FROM hf.co/openbmb/MiniCPM5-2B-GGUF:Q8_0
+PARAMETER temperature 1.0
+PARAMETER top_p 0.95

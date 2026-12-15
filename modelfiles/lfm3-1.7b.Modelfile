@@ -1,0 +1,5 @@
+# LFM3 1.7B from https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF (Q8_0); sampling from the generation_config.json of LiquidAI/LFM3-1.7B. Build: ollama create subbench/lfm3-1.7b:q8_0 -f modelfiles/lfm3-1.7b.Modelfile
+FROM hf.co/LiquidAI/LFM3-1.7B-GGUF:Q8_0
+PARAMETER temperature 0.1
+PARAMETER top_k 50
+PARAMETER repeat_penalty 1.1

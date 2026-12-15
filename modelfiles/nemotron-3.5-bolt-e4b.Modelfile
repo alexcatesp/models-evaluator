@@ -1,0 +1,5 @@
+# Nemotron 3.5 Bolt E4B from https://huggingface.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF (UD-Q8_K_XL); sampling from the generation_config.json of nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-BF16. Build: ollama create subbench/nemotron-3.5-bolt-e4b:ud-q8_k_xl -f modelfiles/nemotron-3.5-bolt-e4b.Modelfile
+FROM hf.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF:UD-Q8_K_XL
+PARAMETER temperature 1.0
+PARAMETER top_p 0.95
+PARAMETER top_k 64

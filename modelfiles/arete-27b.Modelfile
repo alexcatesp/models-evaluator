@@ -1,0 +1,5 @@
+# Arete 27B from https://huggingface.co/bartowski/NousResearch_Arete-27B-GGUF (Q3_K_M); sampling from the generation_config.json of NousResearch/Arete-27B. Build: ollama create subbench/arete-27b:q3_k_m -f modelfiles/arete-27b.Modelfile
+FROM hf.co/bartowski/NousResearch_Arete-27B-GGUF:Q3_K_M
+PARAMETER temperature 1.0
+PARAMETER top_p 0.95
+PARAMETER top_k 20

@@ -1,0 +1,5 @@
+# Flint v1.1 from https://huggingface.co/unsloth/flint-v1.1-GGUF (UD-IQ2_XXS); sampling from the generation_config.json of RecursiveSI/flint-v1.1. Build: ollama create subbench/flint-v1.1:ud-iq2_xxs -f modelfiles/flint-v1.1.Modelfile
+FROM hf.co/unsloth/flint-v1.1-GGUF:UD-IQ2_XXS
+PARAMETER temperature 1.0
+PARAMETER top_p 0.95
+PARAMETER top_k 20
