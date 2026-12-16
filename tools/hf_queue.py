@@ -11,7 +11,8 @@ Para cada entrada pendiente, de más reciente a más antigua:
      como `subbench/<id>`; (Ollama, campo `ollama:`) usa la plantilla y el muestreo oficiales de la biblioteca;
      añade las entradas a models.yaml (una por modo de razonamiento);
   4. prueba de humo (3 tareas): si todas dan format_error/backend_error, se descarta y se borra;
-  5. barrido completo en el run `f4-local` (reanudable) y borrado de `subbench/<id>` y del `hf.co/...`.
+  5. barrido completo en el run `f4-local` (reanudable) y borrado de `subbench/<id>` y del `hf.co/...`; si el
+     barrido falla tres veces, queda como error y el modelo no se borra.
 El estado queda en hf_queue.state.json. Un modelo que falla no detiene la cola.
 
 Archivo (opcional): si hay carpeta (`SUBBENCH_ARCHIVE_DIR` o el fichero local `.subbench-archive` con la ruta), los
@@ -43,6 +44,7 @@ STATE = ROOT / "hf_queue.state.json"
 MODELS = ROOT / "models.yaml"
 SMOKE_IDS = "lec-001,fix-001,adap-001"
 RUN_ID = "f4-local"
+SWEEP_LOG = ROOT / "results" / "hf_queue.sweep.log"
 REFERENCE = "gemma4-12b-q4km"  # the bar to be worth archiving
 MIN_SHARED = 100
 HF = "https://huggingface.co"
@@ -172,6 +174,21 @@ def smoke_ok(ids: list[str]) -> bool:
         return False
     recs = [json.loads(line) for line in raw.read_text(encoding="utf-8").splitlines() if line.strip()]
     return any(r["status"] not in ("format_error", "backend_error") for r in recs)
+
+
+def run_sweep(ids: list[str], tries: int = 3) -> bool:
+    """Full sweep of `ids`; a crash is retried (the run resumes) and its output kept in SWEEP_LOG."""
+    cmd = ["uv", "run", "subbench", "run", "--models", ",".join(ids), "--reps", "1", "--run-id", RUN_ID]
+    for attempt in range(1, tries + 1):
+        with SWEEP_LOG.open("a", encoding="utf-8") as log:
+            log.write(f"\n=== {time.strftime('%Y-%m-%dT%H:%M:%S')} {','.join(ids)} intento {attempt}\n")
+            log.flush()
+            env = os.environ | {"PYTHONUTF8": "1"}
+            code = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, check=False, cwd=ROOT, env=env).returncode
+        if code == 0:
+            return True
+        print(f"[{ids[0]}] el barrido ha fallado (código {code}), intento {attempt}; ver {SWEEP_LOG.name}", flush=True)
+    return False
 
 
 def ollama_size_gb(name: str) -> float | None:
@@ -305,11 +322,10 @@ def process(entry: dict, state: dict, pause_file: str | None) -> None:
         if not smoke_ok(ids):
             st["status"] = "descartado: la prueba de humo falla (¿plantilla o arquitectura no soportada?)"
             return
-        sh(
-            ["uv", "run", "subbench", "run", "--models", ",".join(ids), "--reps", "1", "--run-id", RUN_ID],
-            check=False,
-            cwd=ROOT,
-        )
+        if not run_sweep(ids):
+            keep = True  # incomplete: leave it installed to resume with --only
+            st["status"] = f"error: barrido incompleto (ver results/{SWEEP_LOG.name}); el modelo sigue instalado"
+            return
         st["status"] = "hecho"
         try:
             archive_if_good(entry, ids, sorted({ollama_name, pull_name}), st)

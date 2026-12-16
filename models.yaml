@@ -310,3 +310,88 @@ models:
     tier: local
     source: https://huggingface.co/openbmb/MiniCPM5-2B-GGUF
     modelfile: modelfiles/minicpm5-2b.Modelfile
+
+  # Granite 4.2 8B (2026-08-07): added by tools/hf_queue.py.
+  - id: granite-4.2-8b
+    label: Granite 4.2 8B
+    backend: ollama
+    model: granite4.2:8b-q8_0
+    family: granite
+    params_b: 8
+    quant: 8b-q8_0
+    think: null
+    num_ctx: 16384
+    tier: local
+    source: https://ollama.com/library/granite4.2
+
+  # Granite 4.2 3B (2026-08-07): added by tools/hf_queue.py.
+  - id: granite-4.2-3b
+    label: Granite 4.2 3B
+    backend: ollama
+    model: subbench/granite-4.2-3b:q8_0
+    family: granite
+    params_b: 3
+    quant: Q8_0
+    think: null
+    num_ctx: 16384
+    tier: local
+    source: https://huggingface.co/ibm-granite/granite-4.2-3b-GGUF
+    modelfile: modelfiles/granite-4.2-3b.Modelfile
+
+  # KAT-Coder V2.5 Dev (2026-07-23): Kwaipilot coding model on Qwen3.6-35B-A3B.
+  - id: kat-coder-v2.5-dev
+    label: KAT-Coder V2.5 Dev
+    backend: ollama
+    model: subbench/kat-coder-v2.5-dev:q2_k_l
+    family: kat
+    params_b: 34.7
+    active_b: 3
+    quant: Q2_K_L
+    think: null
+    num_ctx: 16384
+    tier: local
+    source: https://huggingface.co/bartowski/Kwaipilot_KAT-Coder-V2.5-Dev-GGUF
+    modelfile: modelfiles/kat-coder-v2.5-dev.Modelfile
+
+  # Qwen AgentWorld 35B-A3B (2026-06-22): added by tools/hf_queue.py.
+  - id: qwen-agentworld-35b-a3b
+    label: Qwen AgentWorld 35B-A3B
+    backend: ollama
+    model: subbench/qwen-agentworld-35b-a3b:ud-q2_k_xl
+    family: qwen
+    params_b: 34.7
+    active_b: 3
+    quant: UD-Q2_K_XL
+    think: null
+    num_ctx: 16384
+    tier: local
+    source: https://huggingface.co/unsloth/Qwen-AgentWorld-35B-A3B-GGUF
+    modelfile: modelfiles/qwen-agentworld-35b-a3b.Modelfile
+
+  # Qwen3.6 35B-A3B (2026-04-16): added by tools/hf_queue.py.
+  - id: qwen3.6-35b-a3b-nothink
+    label: Qwen3.6 35B-A3B
+    backend: ollama
+    model: subbench/qwen3.6-35b-a3b:ud-iq3_xxs
+    family: qwen
+    params_b: 34.7
+    active_b: 3
+    quant: UD-IQ3_XXS
+    think: false
+    num_ctx: 16384
+    tier: local
+    source: https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF
+    modelfile: modelfiles/qwen3.6-35b-a3b.Modelfile
+  - id: qwen3.6-35b-a3b-think
+    label: Qwen3.6 35B-A3B
+    backend: ollama
+    model: subbench/qwen3.6-35b-a3b:ud-iq3_xxs
+    family: qwen
+    params_b: 34.7
+    active_b: 3
+    quant: UD-IQ3_XXS
+    think: true
+    num_ctx: 16384
+    tier: local
+    source: https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF
+    modelfile: modelfiles/qwen3.6-35b-a3b.Modelfile

@@ -102,7 +102,8 @@ uv run subbench build-site            # site/data/ a partir de results/runs/f4-*
   terminado deja el último cargado y la espera no acabaría). Por modelo: espera GPU libre, descarga (`ollama:` = biblioteca de Ollama,
   si encaja; si no, GGUF de HF con la mayor cuantización que quepa y Modelfile con el muestreo de su
   generation_config.json), prueba de humo, barrido en el run `f4-local` y borrado. Estado en
-  `hf_queue.state.json`. Antes de borrar, los modelos que aprueban al menos tanto como `gemma4-12b-q4km` se copian
+  `hf_queue.state.json`; un barrido que falla se reintenta tres veces (salida en `results/hf_queue.sweep.log`)
+  y, si sigue fallando, queda como error y sin borrar. Antes de borrar, los modelos que aprueban al menos tanto como `gemma4-12b-q4km` se copian
   (con huella verificada) a la carpeta de `SUBBENCH_ARCHIVE_DIR` o del fichero local `.subbench-archive`. Los GGUF de arquitectura qwen35 necesitan `renderer: qwen3.5` en la cola. Sin fine-tunes
   comunitarios. Lanzar con `SUBBENCH_GPU_PAUSE_FILE` puesto. Cada familia nueva exige revalidar la paleta de la web.
 - Gemini 4: solo Neon y Hydrogen (Carbon salió del plan el 2026-12-09). Los barridos de Claude y Gemini gastan
