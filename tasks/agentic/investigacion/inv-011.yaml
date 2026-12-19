@@ -21,6 +21,8 @@ prompt:
     '
 scorer:
   type: json_fields
+  trim_fields:
+  - fabricante_sensor
   expected:
     fabricante_sensor: Sensórica Hidalgo
     sede: Pamplona

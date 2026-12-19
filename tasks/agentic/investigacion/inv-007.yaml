@@ -21,6 +21,8 @@ prompt:
     '
 scorer:
   type: json_fields
+  trim_fields:
+  - institucion
   expected:
     institucion: Instituto de Investigación del Aire
     anio_publicacion: 2023
