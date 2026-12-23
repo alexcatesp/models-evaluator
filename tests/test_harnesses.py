@@ -1,6 +1,7 @@
 import json
 import shutil
 
+import httpx
 import pytest
 from test_core import ScriptedBackend, task
 
@@ -156,3 +157,54 @@ def test_tool_loop_native_only_where_it_applies():
     assert not applies("tool_loop_native", atomic, NativeBackend([]))
     res = HARNESSES["tool_loop_native"](agentic, ScriptedBackend([]), "es", None)
     assert res.status == "unsupported"
+
+
+class BadCallBackend(NativeBackend):
+    """`None` in the script is a tool call that Ollama could not parse."""
+
+    def generate(self, messages, system, **kw):
+        if self.turns[0] is None:
+            self.turns.pop(0)
+            self.seen.append(([dict(m) for m in messages], kw.get("tools")))
+            return Generation(text="", meta={"tool_call_error": "error parsing tool call: raw='{'"})
+        return super().generate(messages, system, **kw)
+
+
+def test_tool_loop_native_lets_the_model_fix_an_unreadable_call():
+    t = task("fix-002")
+    ws = Workspace.for_task(t)
+    listing = ("", [{"function": {"name": "list_dir", "arguments": {}}}])
+    try:
+        be = BadCallBackend([None, None, listing, None, ("Hecho.", [])])
+        res = HARNESSES["tool_loop_native"](t, be, "es", ws)
+        three = HARNESSES["tool_loop_native"](t, BadCallBackend([None, None, None]), "es", ws)
+    finally:
+        ws.cleanup()
+    assert res.status == "ok" and res.output == "Hecho."
+    assert res.stats["format_errors"] == 3 and res.stats["tool_calls"] == 1
+    assert "JSON" in be.seen[1][0][-1]["content"]
+    assert three.status == "format_error"
+
+
+@pytest.mark.parametrize(
+    ("body", "tools", "is_model_error"),
+    [
+        ({"error": "error parsing tool call: raw='{', err=unexpected end of JSON input"}, [{}], True),
+        ({"error": "error parsing tool call: raw='{'"}, None, False),
+        ({"error": "model runner has unexpectedly stopped"}, [{}], False),
+    ],
+)
+def test_ollama_tells_bad_tool_calls_from_its_own_failures(monkeypatch, body, tools, is_model_error):
+    from subbench.backends import ollama
+
+    def post(url, **kw):
+        return httpx.Response(500, json=body, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(ollama.httpx, "post", post)
+    monkeypatch.setattr(ollama, "gpu_paused", lambda: False)
+    be = ollama.OllamaBackend("m")
+    gen = be.generate([{"role": "user", "content": "x"}], "s", tools=tools)
+    assert bool(gen.meta.get("tool_call_error")) is is_model_error
+    assert bool(gen.error) is not is_model_error
+    if gen.error:
+        assert body["error"] in gen.error

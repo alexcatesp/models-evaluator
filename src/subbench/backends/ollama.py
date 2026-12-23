@@ -40,6 +40,21 @@ def gpu_snapshot() -> dict[str, float] | None:
 SAMPLING_KEYS = {"temperature", "top_k", "top_p", "min_p", "repeat_penalty", "presence_penalty"}
 
 
+# Ollama answers 500 with this text when the model writes a tool call whose arguments are not valid JSON.
+TOOL_PARSE_ERROR = "error parsing tool call"
+
+
+def _error_detail(e: Exception) -> str:
+    """The `error` field of an Ollama error response ("" if there is none)."""
+    if not isinstance(e, httpx.HTTPStatusError):
+        return ""
+    try:
+        data = e.response.json()
+    except ValueError:
+        return ""
+    return str(data.get("error") or "") if isinstance(data, dict) else ""
+
+
 class OllamaBackend:
     supports_native_tools = True  # Ollama's own tool calling (`tools` in /api/chat), for tool_loop_native
 
@@ -178,7 +193,11 @@ class OllamaBackend:
             except (httpx.HTTPError, ValueError) as e:
                 if gpu_paused():  # e.g. the model was unloaded or ran out of memory because the GPU was handed over
                     raise GpuPaused from e
-                return Generation(text="", latency_s=time.perf_counter() - t0, error=f"ollama: {e}")
+                latency = time.perf_counter() - t0
+                detail = _error_detail(e)
+                if tools and TOOL_PARSE_ERROR in detail:  # the model's mistake, not Ollama's: the harness handles it
+                    return Generation(text="", latency_s=latency, meta={"tool_call_error": detail, **self.gpu_context})
+                return Generation(text="", latency_s=latency, error=f"ollama: {e} {detail}".strip())
         latency = time.perf_counter() - t0
 
         msg = data.get("message", {})

@@ -23,7 +23,7 @@ HARNESS_VERSION = {
     "verify_retry": 1,
     "plan_execute": 1,
     "map_reduce": 1,
-    "tool_loop_native": 1,
+    "tool_loop_native": 2,
 }
 
 
