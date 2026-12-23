@@ -86,6 +86,39 @@ def test_workspace_confinement():
         ws.cleanup()
 
 
+@pytest.mark.parametrize(
+    ("name", "args"),
+    [
+        ("list_dir", {"path": ["a", "b"]}),
+        ("list_dir", {"path": None}),
+        ("read_file", {"path": 3}),
+        ("read_file", {"path": "a.txt", "start_line": [1]}),
+        ("read_file", {"path": "a.txt", "max_lines": float("inf")}),
+        ("grep", {"pattern": ["x"]}),
+        ("grep", {"pattern": "x", "path": {}}),
+        ("grep", {"pattern": "a{99999999999}"}),
+        ("write_file", {"path": ["a.txt"], "content": "x"}),
+        ("write_file", {"path": "b.txt", "content": ["x"]}),
+        ("edit_file", {"path": "a.txt", "old": 1, "new": "y"}),
+        ("edit_file", {"path": "a.txt", "old": "x", "new": None}),
+        ("run_tests", {"path": ["tests"]}),
+        ("fetch_page", {"url": ["http://ejemplo.org"]}),
+        ("run_cmd", {"command": ["ls"]}),
+    ],
+)
+def test_wrong_argument_types_are_tool_errors(tmp_path, name, args):
+    (tmp_path / "index.yaml").write_text("{}", encoding="utf-8")
+    ws = Workspace(pages=tmp_path)
+    try:
+        (ws.root / "a.txt").write_text("x", encoding="utf-8")
+        obs, ok = call_tool(ws, name, args, [name])
+        assert not ok and obs.startswith("ERROR: ")
+        assert (ws.root / "a.txt").read_text(encoding="utf-8") == "x"
+        assert not (ws.root / "b.txt").exists()
+    finally:
+        ws.cleanup()
+
+
 def test_edit_requires_unique_match():
     ws = Workspace()
     try:
