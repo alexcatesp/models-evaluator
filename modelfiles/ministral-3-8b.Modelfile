@@ -1,0 +1,2 @@
+# Ministral 3 8B from https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512-GGUF (Q8_0); sampling from the generation_config.json of mistralai/Ministral-3-8B-Instruct-2512. Build: ollama create subbench/ministral-3-8b:q8_0 -f modelfiles/ministral-3-8b.Modelfile
+FROM hf.co/mistralai/Ministral-3-8B-Instruct-2512-GGUF:Q8_0

@@ -1,0 +1,5 @@
+# Gemma 4 26B-A4B from https://huggingface.co/unsloth/gemma-4-26B-A4B-it-GGUF (UD-Q3_K_XL); sampling from the generation_config.json of google/gemma-4-26B-A4B-it. Build: ollama create subbench/gemma-4-26b-a4b:ud-q3_k_xl -f modelfiles/gemma-4-26b-a4b.Modelfile
+FROM hf.co/unsloth/gemma-4-26B-A4B-it-GGUF:UD-Q3_K_XL
+PARAMETER temperature 1.0
+PARAMETER top_p 0.95
+PARAMETER top_k 64

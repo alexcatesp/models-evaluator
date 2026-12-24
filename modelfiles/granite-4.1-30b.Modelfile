@@ -1,0 +1,2 @@
+# Granite 4.1 30B from https://huggingface.co/ibm-granite/granite-4.1-30b-GGUF (Q3_K_S); sampling from the generation_config.json of ibm-granite/granite-4.1-30b. Build: ollama create subbench/granite-4.1-30b:q3_k_s -f modelfiles/granite-4.1-30b.Modelfile
+FROM hf.co/ibm-granite/granite-4.1-30b-GGUF:Q3_K_S

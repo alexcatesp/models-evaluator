@@ -1,0 +1,8 @@
+# KAT-Coder V2.5 Dev from https://huggingface.co/bartowski/Kwaipilot_KAT-Coder-V2.5-Dev-GGUF (Q2_K_L); sampling from the generation_config.json of Kwaipilot/KAT-Coder-V2.5-Dev. Build: ollama create subbench/kat-coder-v2.5-dev:q2_k_l -f modelfiles/kat-coder-v2.5-dev.Modelfile
+FROM hf.co/bartowski/Kwaipilot_KAT-Coder-V2.5-Dev-GGUF:Q2_K_L
+TEMPLATE {{ .Prompt }}
+RENDERER qwen3.5
+PARSER qwen3.5
+PARAMETER temperature 1.0
+PARAMETER top_p 0.95
+PARAMETER top_k 20

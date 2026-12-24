@@ -1,0 +1,4 @@
+# Granite 4.2 3B from https://huggingface.co/ibm-granite/granite-4.2-3b-GGUF (Q8_0); sampling from the generation_config.json of ibm-granite/granite-4.2-3b. Build: ollama create subbench/granite-4.2-3b:q8_0 -f modelfiles/granite-4.2-3b.Modelfile
+FROM hf.co/ibm-granite/granite-4.2-3b-GGUF:Q8_0
+PARAMETER temperature 1.0
+PARAMETER top_p 0.95

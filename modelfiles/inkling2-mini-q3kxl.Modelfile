@@ -2,6 +2,8 @@
 # quant that fits a 16 GB GPU with 16k context. Same renderer and parser as the official Ollama tag
 # (inkling-2-mini, 19 GB, too large here); the GGUF's own template, as Ollama converts it, has no reasoning parser
 # and stops at "<|content_text|>". Temperature 1.0 as in the model's generation_config.json.
+# The GGUF's own stop parameters are inherited, and two of them ("<|content_text|>" and "<|end_message|>") cut every answer
+# at its first token (0 % in the runs before 2026-12-24): models.yaml replaces them through `options: {stop: …}`.
 # Build: ollama create subbench/inkling2-mini:q3kxl -f modelfiles/inkling2-mini-q3kxl.Modelfile
 FROM hf.co/unsloth/Inkling-2-Mini-GGUF:UD-Q3_K_XL
 TEMPLATE {{ .Prompt }}

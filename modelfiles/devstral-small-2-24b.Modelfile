@@ -1,0 +1,3 @@
+# Devstral Small 2 24B from https://huggingface.co/unsloth/Devstral-Small-2-24B-Instruct-2512-GGUF (IQ4_XS); sampling from the generation_config.json of mistralai/Devstral-Small-2-24B-Instruct-2512. Build: ollama create subbench/devstral-small-2-24b:iq4_xs -f modelfiles/devstral-small-2-24b.Modelfile
+FROM hf.co/unsloth/Devstral-Small-2-24B-Instruct-2512-GGUF:IQ4_XS
+PARAMETER temperature 0.15
