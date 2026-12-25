@@ -11,6 +11,8 @@
 # Descartados por tamaño: Qwen4-35B-A3B (no se prueba, decidido el 2026-12-10: la versión oficial ocupa 37 GB y la
 # de 13.4 GB, de ISTA-DASLab, necesita aparte una tabla de n-gramas de 22 GB), Inkling-2-Small (205 GB), Qwen3.8-Flash-Next,
 # DeepSeek-V4*, GLM-5*, Mistral-Large-4, Mistral-Small-4 119B, Nemotron-3.5-Bolt 74B.
+# SherryOmni 1.0 (Valendra, asistente de voz sobre Qwen4-35B-A3B; descartado el 2026-12-25): la versión más pequeña (NVFP4)
+# ocupa 56 GB, no hay GGUF y su configuración de referencia es una GPU de 96 GB.
 # Granite 4.2 30B (descartado el 2026-12-15): con 16k de contexto ocupa 17 GB incluso en Q3_K_S, va en parte
 # por CPU (3,4 tokens/s) y casi la mitad de los ítems superaban los 900 s por llamada.
 queue:
