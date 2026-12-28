@@ -174,11 +174,15 @@ def run(
 
 
 def _gpu_shared(gens) -> bool | None:
-    """True when another workload was using the GPU as this model was loaded (local backends only)."""
+    """True when another workload was using the GPU as this model was loaded, or the model crawled because part of it
+    did not fit in the VRAM (local backends only)."""
     ctx = [g.meta for g in gens if "others_util_pct" in g.meta]
     if not ctx:
         return None
-    return any((m.get("others_util_pct") or 0) > 20 or (m.get("others_vram_mb") or 0) > 3000 for m in ctx)
+    return any(
+        (m.get("others_util_pct") or 0) > 20 or (m.get("others_vram_mb") or 0) > 3000 or bool(m.get("slow"))
+        for m in ctx
+    )
 
 
 def validate_task(task: Task) -> list[str]:

@@ -119,3 +119,32 @@ def test_own_loaded_model_is_not_taken_for_another_workload(monkeypatch):
     b = ollama.OllamaBackend("m:q4")
     b.warmup()
     assert b.gpu_context == {"others_vram_mb": 1500.0, "others_util_pct": 0.0}
+
+
+def test_crawling_model_is_reloaded_a_few_times_at_most(monkeypatch):
+    from subbench.backends import ollama
+
+    speed = [0.7]  # tok/s
+
+    class Resp:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"message": {"content": "x"}, "eval_count": 100, "eval_duration": 100 / speed[0] * 1e9}
+
+    monkeypatch.delenv("SUBBENCH_GPU_PAUSE_FILE", raising=False)
+    monkeypatch.setattr(ollama.httpx, "post", lambda *a, **k: Resp())
+    b = ollama.OllamaBackend("m:q4")
+    reloads = []
+    monkeypatch.setattr(b, "warmup", lambda ctx=None: reloads.append(ctx))
+    first = b.generate([], "s")
+    assert first.meta["slow"] and not reloads
+    speed[0] = 40
+    assert not b.generate([], "s").meta["slow"] and len(reloads) == 1
+    b.generate([], "s")
+    assert len(reloads) == 1
+    speed[0] = 0.7
+    for _ in range(10):
+        b.generate([], "s")
+    assert len(reloads) == 1 + ollama.MAX_RELOADS

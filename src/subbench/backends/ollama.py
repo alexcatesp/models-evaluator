@@ -40,6 +40,12 @@ def gpu_snapshot() -> dict[str, float] | None:
 UNLOAD_WAIT_S = 30
 UNLOAD_SETTLE_S = 2
 
+# When the VRAM falls short by little, Windows leaves part of the model in shared memory and it crawls (Inkling: from
+# ~40 to 0.7 tok/s) until it is loaded again. A generation this slow, or a timeout, makes the next one reload the model.
+SLOW_TOK_S = 10
+SLOW_MIN_TOKENS = 30
+MAX_RELOADS = 3  # in a row without a normal generation: beyond that, the model is just slow on this machine
+
 SAMPLING_KEYS = {"temperature", "top_k", "top_p", "min_p", "repeat_penalty", "presence_penalty"}
 
 
@@ -88,6 +94,13 @@ class OllamaBackend:
         self.gpu_context: dict[str, Any] = {}
 
     _warm_ctx: int | None = None
+    _reload = False
+    _reloads = 0
+
+    def _note_speed(self, slow: bool) -> None:
+        if not slow:
+            self._reloads = 0
+        self._reload = slow and self._reloads < MAX_RELOADS
 
     def reseed(self, rep: int) -> None:
         """Each repetition samples with its own seed, so repetitions are independent but reproducible."""
@@ -174,6 +187,11 @@ class OllamaBackend:
     ) -> Generation:
         if gpu_paused():
             raise GpuPaused
+        if self._reload:
+            self._reload = False
+            self._reloads += 1
+            self._warm_ctx = None
+            self.warmup(num_ctx)
         body: dict[str, Any] = {
             "model": self.model_id,
             "messages": [{"role": "system", "content": system}, *messages],
@@ -202,6 +220,8 @@ class OllamaBackend:
                 if gpu_paused():  # e.g. the model was unloaded or ran out of memory because the GPU was handed over
                     raise GpuPaused from e
                 latency = time.perf_counter() - t0
+                if isinstance(e, httpx.TimeoutException):
+                    self._note_speed(slow=True)
                 detail = _error_detail(e)
                 if tools and TOOL_PARSE_ERROR in detail:  # the model's mistake, not Ollama's: the harness handles it
                     return Generation(text="", latency_s=latency, meta={"tool_call_error": detail, **self.gpu_context})
@@ -211,6 +231,11 @@ class OllamaBackend:
         msg = data.get("message", {})
         ns = 1e9
         eval_s = (data.get("eval_duration") or 0) / ns
+        tokens = data.get("eval_count") or 0
+        slow = False
+        if tokens >= SLOW_MIN_TOKENS and eval_s:
+            slow = tokens / eval_s < SLOW_TOK_S
+            self._note_speed(slow)
         prompt_s = (data.get("prompt_eval_duration") or 0) / ns
         return Generation(
             text=msg.get("content", ""),
@@ -229,6 +254,7 @@ class OllamaBackend:
                 "vram_baseline_mb": gpu.vram_baseline_mb,
                 "done_reason": data.get("done_reason"),
                 "tool_calls": msg.get("tool_calls") or [],
+                "slow": slow,
                 **self.gpu_context,
             },
         )
