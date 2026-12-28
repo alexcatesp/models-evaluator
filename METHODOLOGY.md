@@ -199,6 +199,9 @@ VRAM o del 20 % de utilización, los registros llevan `gpu_shared: true` y no cu
 ni la energía publicadas. Si el otro trabajo pide la GPU a mitad de un encargo, ese encargo se descarta y se
 repite entero.
 
+Hasta el 28/12/2026, si el propio modelo ya estaba cargado de antes, su VRAM se contaba como de otro proceso. Muchos
+registros anteriores llevan por eso `gpu_shared: true` sin serlo: su calidad vale, pero les falta velocidad, VRAM y energía.
+
 ### Matriz de enrutado
 
 Para cada familia y nivel, la web propone el modelo más barato cuya nota media alcanza el 90 % de la del Claude de su

@@ -37,6 +37,9 @@ def gpu_snapshot() -> dict[str, float] | None:
         return None
 
 
+UNLOAD_WAIT_S = 30
+UNLOAD_SETTLE_S = 2
+
 SAMPLING_KEYS = {"temperature", "top_k", "top_p", "min_p", "repeat_penalty", "presence_penalty"}
 
 
@@ -105,18 +108,23 @@ class OllamaBackend:
                     self._vendor[key] = float(val.strip())
         return {**self._vendor, **{k: v for k, v in self.options.items() if k in SAMPLING_KEYS}}
 
-    def unload_others(self) -> list[str]:
-        """Unload every other model Ollama keeps in memory, so speed, VRAM and energy are measured with the
-        GPU to this model alone (models loaded with keep_alive=-1 otherwise stay resident)."""
+    def _loaded(self) -> list[str]:
         try:
-            loaded = [m["name"] for m in httpx.get(f"{self.host}/api/ps", timeout=30).json().get("models", [])]
+            return [m["name"] for m in httpx.get(f"{self.host}/api/ps", timeout=30).json().get("models", [])]
         except (httpx.HTTPError, ValueError):
             return []
-        mine = {self.model_id, f"{self.model_id}:latest"}
-        others = [m for m in loaded if m not in mine]
-        for name in others:
+
+    def unload_all(self) -> None:
+        """Unload every model Ollama keeps in memory (keep_alive=-1 leaves them resident), this one included:
+        with its own copy still loaded from before, its VRAM was taken for another workload's (`gpu_shared`)."""
+        loaded = self._loaded()
+        for name in loaded:
             httpx.post(f"{self.host}/api/generate", json={"model": name, "keep_alive": 0}, timeout=120)
-        return others
+        if loaded:
+            deadline = time.monotonic() + UNLOAD_WAIT_S
+            while self._loaded() and time.monotonic() < deadline:
+                time.sleep(0.5)
+            time.sleep(UNLOAD_SETTLE_S)  # the driver frees the VRAM shortly after Ollama drops the model
 
     def unload(self) -> None:
         httpx.post(f"{self.host}/api/generate", json={"model": self.model_id, "keep_alive": 0}, timeout=120)
@@ -130,7 +138,7 @@ class OllamaBackend:
             raise GpuPaused
         if self._warm_ctx == ctx:
             return
-        self.unload_others()
+        self.unload_all()
         snap = gpu_snapshot() or {}
         self.gpu_context = {"others_vram_mb": snap.get("vram_mb"), "others_util_pct": snap.get("util_pct")}
         body = {

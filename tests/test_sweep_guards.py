@@ -94,3 +94,28 @@ def test_resumed_run_does_not_duplicate_records(tmp_path, monkeypatch):
         run_dir = runner.run([entry], [t], langs=["es"], reps=2, run_id="r")
     lines = (run_dir / "raw.jsonl").read_text(encoding="utf-8").splitlines()
     assert len(lines) == 2
+
+
+def test_own_loaded_model_is_not_taken_for_another_workload(monkeypatch):
+    """Before the GPU snapshot, the model's own earlier copy is unloaded too."""
+    from subbench.backends import ollama
+
+    loaded = ["m:q4", "other:q4"]
+
+    class Resp:
+        def json(self):
+            return {"models": [{"name": n} for n in loaded]}
+
+    def post(url, json, timeout):
+        if json.get("keep_alive") == 0:
+            loaded.remove(json["model"])
+        return Resp()
+
+    monkeypatch.delenv("SUBBENCH_GPU_PAUSE_FILE", raising=False)
+    monkeypatch.setattr(ollama, "UNLOAD_SETTLE_S", 0)
+    monkeypatch.setattr(ollama.httpx, "get", lambda url, timeout: Resp())
+    monkeypatch.setattr(ollama.httpx, "post", post)
+    monkeypatch.setattr(ollama, "gpu_snapshot", lambda: {"vram_mb": 1500.0 + 14000 * len(loaded), "util_pct": 0.0})
+    b = ollama.OllamaBackend("m:q4")
+    b.warmup()
+    assert b.gpu_context == {"others_vram_mb": 1500.0, "others_util_pct": 0.0}
