@@ -38,7 +38,7 @@ uv run subbench probe-claude
 uv run subbench judge <run_id>        # juez con rúbrica (paneles)
 uv run subbench publish <run_id>
 uv run python tools/hf_queue.py status|run [--only ids] [--dry-run]   # cola de modelos de Hugging Face (ver abajo)
-uv run subbench build-site            # site/data/ a partir de results/runs/f4-*; luego commit y push (workflow pages)
+uv run subbench build-site            # site/data/ a partir de results/runs/f4-* y native-*; luego commit y push (workflow pages)
 ```
 
 ## Particularidades del entorno (Windows)

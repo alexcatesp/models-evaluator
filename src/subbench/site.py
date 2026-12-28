@@ -36,7 +36,9 @@ CATALOG_FIELDS = ("id", "label", "family", "tier", "backend", "params_b", "activ
 
 
 def default_runs() -> list[Path]:
-    return sorted(p for p in (RESULTS_DIR / "runs").glob("f4-*") if p.is_dir())
+    """The sweep (f4-*) and the native tool-calling runs (native-*), which feed the harness effect table."""
+    runs = RESULTS_DIR / "runs"
+    return sorted(p for pattern in ("f4-*", "native-*") for p in runs.glob(pattern) if p.is_dir())
 
 
 def _key(r: dict) -> tuple:
@@ -70,7 +72,9 @@ def _cell(rs: list[dict]) -> dict[str, Any]:
 
 def routing(default: list[dict]) -> list[dict[str, Any]]:
     """For each family × level, the cheapest model whose score reaches ROUTE_THRESHOLD of the reference's on the
-    same tasks. Models that have not run every item of the cell yet are not candidates."""
+    same tasks. Models that have not run every item of the cell yet are not candidates. A missing cost is never taken
+    as free: a local model without an energy reading (the GPU was shared) counts as the dearest measured local model
+    of the cell, and a cloud model without a price goes last."""
     by_cell: dict[tuple[str, int], dict[str, list[dict]]] = defaultdict(lambda: defaultdict(list))
     for r in default:
         by_cell[(r["category"], r["level"])][r["model_id"]].append(r)
@@ -85,13 +89,18 @@ def routing(default: list[dict]) -> list[dict[str, Any]]:
             ref_items = {(r["task_id"], r["lang"]) for r in ref}
             ref_score = cells[reference]["score"]
             entry["ref_score"] = ref_score
+            tier = {m: rs[0].get("tier") for m, rs in models.items()}
+            local_max = max((c["cost_usd"] for m, c in cells.items()
+                             if tier[m] == "local" and c["cost_usd"] is not None), default=0.0)  # fmt: skip
             cands = []
             for m, rs in models.items():
                 if not ref_items <= {(r["task_id"], r["lang"]) for r in rs}:
                     continue
                 c = cells[m]
                 if ref_score > 0 and c["score"] >= ROUTE_THRESHOLD * ref_score:
-                    cands.append((c["cost_usd"] if c["cost_usd"] is not None else 0.0, c["latency_s"] or 0, m))
+                    unknown = local_max if tier[m] == "local" else float("inf")
+                    cost = c["cost_usd"] if c["cost_usd"] is not None else unknown
+                    cands.append((cost, c["latency_s"] if c["latency_s"] is not None else float("inf"), m))
             if cands:
                 entry["choice"] = min(cands)[2]
                 entry["qualified"] = [m for _, _, m in sorted(cands)]

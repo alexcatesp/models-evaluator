@@ -161,7 +161,7 @@ def publish(run_id: str) -> None:
 
 @app.command("build-site")
 def build_site(runs: Csv = None) -> None:
-    """Genera los datos de la web (site/data/) a partir de las ejecuciones f4-* (o las indicadas)."""
+    """Genera los datos de la web (site/data/) a partir de las ejecuciones f4-* y native-* (o las indicadas)."""
     from subbench import RESULTS_DIR
     from subbench.site import build
 

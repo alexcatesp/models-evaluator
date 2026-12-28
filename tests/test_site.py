@@ -27,6 +27,19 @@ def test_routing_picks_cheapest_model_reaching_threshold():
     assert cell["models"]["local-a"]["cost_usd"] == 2.0 / 1000 * site.ELECTRICITY_USD_PER_KWH
 
 
+def test_routing_never_takes_a_missing_cost_as_free():
+    recs = [
+        rec("claude-opus", "t1", 3, 1.0, cost=0.2),
+        rec("gemini-x", "t1", 3, 1.0),  # cloud model with a quota, not a price
+        rec("local-a", "t1", 3, 1.0, tier="local"),  # no energy reading
+        rec("local-b", "t1", 3, 1.0, energy=4.0, tier="local"),
+    ]  # fmt: skip
+    (cell,) = site.routing(recs)
+    assert cell["qualified"] == ["local-a", "local-b", "claude-opus", "gemini-x"]
+    recs[2]["totals"]["latency_s"] = 20.0
+    assert site.routing(recs)[0]["choice"] == "local-b"
+
+
 def test_build_writes_scrubbed_data(tmp_path, monkeypatch):
     run = tmp_path / "f4-x"
     run.mkdir()
